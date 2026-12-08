@@ -6,6 +6,7 @@ __pycache__/
 .env
 .pytest_cache/
 events.csv
+.hf-cache/
 # Node
 node_modules/
 dist/

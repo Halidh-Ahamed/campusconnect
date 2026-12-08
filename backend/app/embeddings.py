@@ -115,17 +115,57 @@ class TfidfHash:
         return _normalise(np.hstack([w, c]))
 
 
+class CachedEmbedder:
+    """LRU cache in front of any backend: team and profile texts are re-encoded only when they change.
+    `GET /teams` scores every team per request, so without this the same team text was embedded
+    again for every viewer and every page load (audit A6)."""
+
+    def __init__(self, inner, max_items: int = 5000):
+        from collections import OrderedDict
+        self.inner, self.max_items = inner, max_items
+        self.method = inner.method
+        self._cache: "OrderedDict[str, np.ndarray]" = OrderedDict()
+        self.hits = self.misses = 0
+        self.degraded_reason: str | None = None
+
+    def encode(self, texts):
+        texts = list(texts)
+        todo = list(dict.fromkeys(t for t in texts if t not in self._cache))
+        self.misses += len(todo)
+        self.hits += len(texts) - len([t for t in texts if t in todo])
+        fresh = dict(zip(todo, self.inner.encode(todo))) if todo else {}
+        out = np.stack([fresh[t] if t in fresh else self._cache[t] for t in texts])
+        for t in texts:  # mark as recently used, then evict the oldest beyond the limit
+            if t in fresh:
+                self._cache[t] = fresh[t]
+            self._cache.move_to_end(t)
+        while len(self._cache) > self.max_items:
+            self._cache.popitem(last=False)
+        return out
+
+
 BACKENDS = {"minilm": MiniLM, "model2vec": Model2Vec, "tfidf-hash": TfidfHash, "tfidf-labels": TfidfLabels,
             "tfidf": TfidfLabels}
-AUTO_ORDER = ("minilm", "model2vec", "tfidf-labels")
+# auto: best available. tfidf-hash beat tfidf-labels on classification in the benchmark
+# (73% vs 63% domain top-1) and can't fail to load, so it's the last resort.
+AUTO_ORDER = ("minilm", "model2vec", "tfidf-hash")
+FALLBACK = "tfidf-hash"
 
 
-def load_embedder(mode: str = "auto"):
-    if mode != "auto":
-        return BACKENDS[mode]()  # explicit choice: errors propagate
-    for name in AUTO_ORDER:
+def load_embedder(mode: str = "auto", strict: bool = False):
+    """Load a backend. Non-strict: if the requested one fails (not installed, model download
+    blocked), fall back to tfidf-hash and record why, instead of silently degrading."""
+    order = AUTO_ORDER if mode == "auto" else (mode,)
+    errors = []
+    for name in order:
         try:
             return BACKENDS[name]()
         except Exception as e:  # noqa: BLE001 - not installed / offline
-            log.warning("Embedding backend %s unavailable (%s: %s); trying next", name, type(e).__name__, e)
-    raise RuntimeError("no embedding backend available")
+            if strict:
+                raise
+            errors.append(f"{name}: {type(e).__name__}: {e}")
+            log.warning("Embedding backend %s unavailable (%s: %s)", name, type(e).__name__, e)
+    emb = BACKENDS[FALLBACK]()
+    emb.degraded_reason = "; ".join(errors)[:300]
+    log.warning("AI running in degraded mode on %s", FALLBACK)
+    return emb

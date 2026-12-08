@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from slowapi.errors import RateLimitExceeded
 from sqlalchemy import select
 
+from . import ai
 from .config import settings
 from .db import SessionLocal
 from .limits import limiter, rate_limit_handler
@@ -24,6 +25,7 @@ async def lifespan(_app):
         if not db.scalar(select(University).where(University.email_domain == settings.university_domain)):
             db.add(University(name=settings.university_name, email_domain=settings.university_domain))
             db.commit()
+    logging.getLogger("campusconnect").info("AI ready: %s", ai.warm_up())
     yield
 
 
@@ -60,7 +62,7 @@ def create_app() -> FastAPI:
 
     @application.get("/api/health")
     def health():
-        return {"status": "ok"}
+        return {"status": "ok", "ai": ai.ai_status()}
 
     return application
 

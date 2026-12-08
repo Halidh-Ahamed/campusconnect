@@ -133,16 +133,33 @@ def norm_skill(s: str) -> str:
 
 
 # ---------------------------------------------------------------- embeddings
-from .embeddings import load_embedder, stem_tokens as _stem_tokens  # noqa: E402,F401
+from .embeddings import CachedEmbedder, load_embedder, stem_tokens as _stem_tokens  # noqa: E402,F401
 
 
-def _Embedder(mode: str = AI_MODE):  # noqa: N802 - kept for backwards compatibility (evals)
-    return load_embedder(mode)
+def _Embedder(mode: str = AI_MODE):  # noqa: N802 - used by the evals: strict, no silent fallback
+    return load_embedder(mode, strict=True)
 
 
 @lru_cache(maxsize=1)
-def embedder():
-    return load_embedder(AI_MODE)
+def embedder() -> CachedEmbedder:
+    inner = load_embedder(AI_MODE)
+    cached = CachedEmbedder(inner)
+    cached.degraded_reason = getattr(inner, "degraded_reason", None)
+    return cached
+
+
+def warm_up() -> dict:
+    """Load the model and calibration at startup instead of on the first user request (A7)."""
+    emb = embedder()
+    _label_matrices()
+    _calibrator(emb)
+    return ai_status()
+
+
+def ai_status() -> dict:
+    emb = embedder()
+    return {"backend": emb.method, "degraded": bool(emb.degraded_reason), "reason": emb.degraded_reason,
+            "cache_items": len(emb._cache)}
 
 
 @lru_cache(maxsize=1)

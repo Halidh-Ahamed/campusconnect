@@ -6,7 +6,8 @@ services:
     runtime: python
     plan: free
     rootDir: backend
-    buildCommand: pip install -r requirements.txt
+    # model2vec (no torch, ~30 MB) is downloaded at build time so cold starts don't fetch it
+    buildCommand: pip install -r requirements.txt "model2vec>=0.4" && python -c "from model2vec import StaticModel; StaticModel.from_pretrained('minishlab/potion-base-8M')"
     # --proxy-headers: trust Render's proxy for the client IP (needed for per-IP rate limits)
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips='*'
     healthCheckPath: /api/health
@@ -37,5 +38,7 @@ services:
         sync: false
       - key: EMAIL_FROM          # e.g. CampusConnect <yourname@gmail.com>
         sync: false
-      - key: AI_MODE             # torch is too big for free instances; TF-IDF fallback is used
-        value: tfidf
+      - key: AI_MODE             # potion-base-8M static embeddings; falls back to tfidf-hash (see /api/health)
+        value: model2vec
+      - key: HF_HOME             # keep the model inside the deployed build
+        value: ./.hf-cache
