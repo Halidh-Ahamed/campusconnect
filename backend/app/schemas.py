@@ -1,6 +1,6 @@
 from datetime import date, datetime
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 
 class ORM(BaseModel):
@@ -66,10 +66,18 @@ class MeOut(PublicUser):
 # ---- hackathons ----
 class HackathonIn(BaseModel):
     name: str = Field(min_length=1, max_length=200)
-    description: str = ""
-    url: str | None = None
+    description: str = Field("", max_length=4000)
+    url: str | None = Field(None, max_length=300)
     start_date: date | None = None
     end_date: date | None = None
+
+    @field_validator("url")
+    @classmethod
+    def _http_only(cls, v: str | None) -> str | None:
+        # Blocks javascript:/data: links that would run in other students' browsers
+        if v and not v.lower().startswith(("http://", "https://")):
+            raise ValueError("must start with http:// or https://")
+        return v or None
 
 
 class HackathonOut(ORM):

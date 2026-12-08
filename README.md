@@ -194,6 +194,10 @@ alembic upgrade head
 
 `tests/test_migrations.py` fails if the models and migrations drift apart.
 
+## Security
+
+University-email verification with hashed, expiring, attempt-limited codes; rate limits and login lock-out; fail-closed production config; tenant isolation enforced by tests. Design and trade-offs: **[docs/SECURITY.md](docs/SECURITY.md)**.
+
 ## Deploy for free
 
 Neon (Postgres) + Render (API) + Vercel (frontend). Step by step: **[docs/DEPLOY.md](docs/DEPLOY.md)**. `render.yaml` is included.

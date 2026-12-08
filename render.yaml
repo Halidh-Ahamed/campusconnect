@@ -1,5 +1,5 @@
-# Render Blueprint for the API (free web service). Frontend goes on Vercel, database on Neon.
-# See docs/DEPLOY.md.
+# Render Blueprint for the API (free web service). Frontend on Vercel, database on Neon.
+# See docs/DEPLOY.md. The API refuses to start if a production setting is unsafe (app/config.py).
 services:
   - type: web
     name: campusconnect-api
@@ -7,22 +7,35 @@ services:
     plan: free
     rootDir: backend
     buildCommand: pip install -r requirements.txt
-    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    # --proxy-headers: trust Render's proxy for the client IP (needed for per-IP rate limits)
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips='*'
     healthCheckPath: /api/health
     envVars:
       - key: PYTHON_VERSION
         value: "3.12.8"
-      - key: DATABASE_URL        # paste your Neon connection string (postgresql+psycopg://...)
+      - key: APP_ENV
+        value: production
+      - key: DATABASE_URL        # your Neon connection string (postgresql://... is fine)
         sync: false
       - key: JWT_SECRET
         generateValue: true
-      - key: AI_MODE             # torch is too big for free instances; TF-IDF fallback is used
-        value: tfidf
       - key: UNIVERSITY_NAME
         sync: false
-      - key: UNIVERSITY_DOMAIN
+      - key: UNIVERSITY_DOMAIN   # e.g. youruni.ac.in (demo.edu is refused in production)
         sync: false
       - key: CORS_ORIGINS        # your Vercel URL, e.g. https://campusconnect.vercel.app
         sync: false
-      - key: EMAIL_MODE          # 'dev' shows the code on screen (demo only)
-        value: dev
+      - key: EMAIL_BACKEND
+        value: smtp
+      - key: SMTP_HOST
+        value: smtp.gmail.com
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_USER           # the Gmail address that sends codes
+        sync: false
+      - key: SMTP_PASSWORD       # a Gmail App Password (16 letters), NOT your normal password
+        sync: false
+      - key: EMAIL_FROM          # e.g. CampusConnect <yourname@gmail.com>
+        sync: false
+      - key: AI_MODE             # torch is too big for free instances; TF-IDF fallback is used
+        value: tfidf
