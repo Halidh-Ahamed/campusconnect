@@ -3,36 +3,63 @@
     {
       "backend": "tfidf-labels",
       "method": "tfidf-labels",
-      "load_s": 0.01,
-      "encode_ms_per_100": 2.2,
+      "load_s": 0.0,
+      "encode_ms_per_100": 0.4,
       "domain_top1": 0.6285714285714286,
       "domain_f1": 0.6379136015499652,
       "tech_top1": 0.6714285714285714,
       "tech_f1": 0.6860708450426932,
-      "retrieval_ndcg10": 0.12298512404705587,
-      "retrieval_mrr": 0.3155935549093372,
-      "peak_rss_mb": 130.0,
-      "rss_added_mb": 3.0,
+      "retrieval_ndcg10": 0.12108743636375015,
+      "retrieval_mrr": 0.30687254095307487,
+      "peak_rss_mb": 138.0,
+      "rss_added_mb": 2.0,
       "disk_mb": 0.0
     },
     {
       "backend": "tfidf-hash",
       "method": "tfidf-hash",
-      "load_s": 0.01,
-      "encode_ms_per_100": 52.1,
+      "load_s": 0.0,
+      "encode_ms_per_100": 5.6,
       "domain_top1": 0.7285714285714285,
       "domain_f1": 0.7317378635856897,
       "tech_top1": 0.6785714285714286,
       "tech_f1": 0.6803096047765224,
       "retrieval_ndcg10": 0.10712109779150765,
       "retrieval_mrr": 0.311753052931409,
-      "peak_rss_mb": 173.0,
-      "rss_added_mb": 46.0,
+      "peak_rss_mb": 187.0,
+      "rss_added_mb": 51.0,
       "disk_mb": 0.0
+    },
+    {
+      "backend": "model2vec",
+      "method": "minishlab/potion-base-8M",
+      "load_s": 9.19,
+      "encode_ms_per_100": 24.9,
+      "domain_top1": 0.7285714285714285,
+      "domain_f1": 0.724746268224529,
+      "tech_top1": 0.6714285714285714,
+      "tech_f1": 0.6947226757763273,
+      "retrieval_ndcg10": 0.2632189040284063,
+      "retrieval_mrr": 0.5772282013038316,
+      "peak_rss_mb": 289.0,
+      "rss_added_mb": 153.0,
+      "disk_mb": null
+    },
+    {
+      "backend": "minilm",
+      "method": "sentence-transformers/all-MiniLM-L6-v2",
+      "load_s": 3.6,
+      "encode_ms_per_100": 252.4,
+      "domain_top1": 0.7714285714285715,
+      "domain_f1": 0.7724727185746676,
+      "tech_top1": 0.7214285714285714,
+      "tech_f1": 0.7294671611991073,
+      "retrieval_ndcg10": 0.34105566361904444,
+      "retrieval_mrr": 0.6504135510479496,
+      "peak_rss_mb": 623.0,
+      "rss_added_mb": 487.0,
+      "disk_mb": 91.6
     }
   ],
-  "skipped": {
-    "model2vec": "httpx2.ProxyError: 403 Forbidden (agent proxy: no rule or network setting allows this host)",
-    "minilm": "httpx2.ProxyError: 403 Forbidden (agent proxy: no rule or network setting allows this host)"
-  }
+  "skipped": {}
 }

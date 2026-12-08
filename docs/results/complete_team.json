@@ -14,14 +14,14 @@
     "teams": 90
   },
   "hand-written scenarios (30 x 60), k=2": {
-    "top_k": 0.8333333333333334,
+    "top_k": 0.8444444444444444,
     "greedy": 1.0,
-    "greedy_wins": 11,
+    "greedy_wins": 10,
     "greedy_loses": 0,
     "teams": 30
   },
   "hand-written scenarios (30 x 60), k=3": {
-    "top_k": 0.8833333333333333,
+    "top_k": 0.888888888888889,
     "greedy": 1.0,
     "greedy_wins": 7,
     "greedy_loses": 0,

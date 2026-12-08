@@ -138,7 +138,7 @@ Most common mistakes (zeroshot-minilm): Machine Learning / AI → Web App (4); M
 |---|---|---|---|
 | random | 0.242 | 0.295 | 0.29 |
 | skill-overlap count | 0.915 | 0.939 | 0.99 |
-| weighted score (app) | 0.981 | 0.972 | 0.99 |
+| weighted score (app) | 0.977 | 0.973 | 0.99 |
 | skill-gap coverage only | 0.938 | 0.953 | 0.99 |
 
 ##### Bias check: does listing more skills inflate the score?
@@ -147,8 +147,8 @@ Mean fit score (0-100) for the same candidate after adding k skills the team doe
 
 | Candidate | k=0 | k=3 | k=6 | k=10 |
 |---|---|---|---|---|
-| irrelevant candidate | 12.4 | 15.1 | 15.5 | 15.7 |
-| strong candidate | 86.8 | 83.1 | 72.3 | 59.8 |
+| irrelevant candidate | 13.3 | 18.8 | 20.0 | 20.0 |
+| strong candidate | 89.7 | 88.7 | 78.4 | 66.1 |
 
 A 'skill stuffer' listing 15 of the 19 known skills (no interests) scores higher than **53%** of a typical candidate pool.
 

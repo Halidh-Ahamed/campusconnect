@@ -4,11 +4,9 @@
 
 | Backend | Domain top-1 | Tech top-1 | Domain F1 | Retrieval NDCG@10 | MRR | Load (s) | ms / 100 texts | Peak RAM (MB) | Disk (MB) |
 |---|---|---|---|---|---|---|---|---|---|
-| tfidf-labels | 63% | 67% | 0.64 | 0.123 | 0.316 | 0.01 | 2.2 | 130 | 0.0 |
-| tfidf-hash | 73% | 68% | 0.73 | 0.107 | 0.312 | 0.01 | 52.1 | 173 | 0.0 |
-
-> `model2vec` skipped: httpx2.ProxyError: 403 Forbidden (agent proxy: no rule or network setting allows this host)
-
-> `minilm` skipped: httpx2.ProxyError: 403 Forbidden (agent proxy: no rule or network setting allows this host)
+| tfidf-labels | 63% | 67% | 0.64 | 0.121 | 0.307 | 0.0 | 0.4 | 138 | 0.0 |
+| tfidf-hash | 73% | 68% | 0.73 | 0.107 | 0.312 | 0.0 | 5.6 | 187 | 0.0 |
+| model2vec | 73% | 67% | 0.72 | 0.263 | 0.577 | 9.19 | 24.9 | 289 | ? |
+| minilm | 77% | 72% | 0.77 | 0.341 | 0.650 | 3.6 | 252.4 | 623 | 91.6 |
 
 Peak RAM is the whole Python process (includes numpy/sklearn), measured in a fresh subprocess per backend.
