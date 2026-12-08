@@ -5,7 +5,7 @@ values ("fail closed") instead of silently running with a weak secret or demo se
 from functools import cached_property
 from typing import Literal
 
-from pydantic import model_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 DEV_JWT_SECRET = "dev-secret-change-me-in-production-please-32b"
@@ -43,6 +43,14 @@ class Settings(BaseSettings):
 
     cors_origins: str = "http://localhost:5173"
     ai_mode: str = "auto"
+    app_timezone: str = "Asia/Kolkata"   # used for deadlines ("today" at the university)
+
+    @field_validator("app_timezone")
+    @classmethod
+    def _valid_tz(cls, v: str) -> str:
+        from zoneinfo import ZoneInfo
+        ZoneInfo(v)  # raises for unknown zones -> clear startup error
+        return v
 
     @property
     def is_production(self) -> bool:

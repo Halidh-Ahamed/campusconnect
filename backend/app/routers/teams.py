@@ -9,8 +9,8 @@ from ..db import get_db
 from ..events import log_event
 from ..limits import CLASSIFY, SUGGESTIONS, limiter, user_or_ip
 from ..pagination import Page
-from ..models import now, Application, Block, Hackathon, Team, TeamMember, User
-from ..schemas import ApplicationOut, ApplyIn, ClassifyIn, MemberOut, PublicUser, TeamIn, TeamOut
+from ..models import campus_today, now, Application, Block, Hackathon, Team, TeamMember, User
+from ..schemas import ApplicationOut, ApplyIn, ClassifyIn, MemberOut, PublicUser, TeamIn, TeamOut, TeamPatch
 from ..security import verified_user
 
 router = APIRouter(tags=["teams"])
@@ -153,17 +153,26 @@ def team_detail(tid: int, user: User = Depends(verified_user), db: Session = Dep
 
 
 @router.patch("/teams/{tid}", response_model=TeamOut)
-def update_team(tid: int, body: dict, user: User = Depends(verified_user), db: Session = Depends(get_db)):
+def update_team(tid: int, body: TeamPatch, user: User = Depends(verified_user), db: Session = Depends(get_db)):
     t = get_team(db, tid, user)
     if t.owner_id != user.id:
         raise HTTPException(403, "Only the team owner can edit")
-    allowed = TeamIn.model_fields.keys() - {"hackathon_id"} | {"status"}
-    clean = TeamIn.model_validate({**TeamIn.model_validate(t, from_attributes=True).model_dump(),
-                                   **{k: v for k, v in body.items() if k in allowed and k != "status"}})
-    for k in allowed - {"status"}:
-        setattr(t, k, getattr(clean, k))
-    if body.get("status") in {"open", "full", "closed"}:
-        t.status = body["status"]
+    changes = body.model_dump(exclude_unset=True)
+    if changes.get("name") is None:
+        changes.pop("name", None)
+    slots = changes.get("slots_open", t.slots_open)
+    status = changes.get("status", t.status)
+    # The rules live here, not in the frontend (audit B5).
+    if "slots_open" in changes and "status" not in changes:
+        if t.status == "full" and slots > 0:
+            status = "open"          # owner added a slot to a full team
+        elif t.status == "open" and slots == 0:
+            status = "full"          # owner removed the last slot
+    if status == "open" and slots < 1:
+        raise HTTPException(400, "An open team needs at least 1 open slot")
+    changes["status"] = status
+    for k, v in changes.items():
+        setattr(t, k, v)
     db.commit()
     return team_out(db, t, user, detail=True)
 
@@ -185,7 +194,7 @@ def apply(tid: int, body: ApplyIn, user: User = Depends(verified_user), db: Sess
         raise HTTPException(404, "Team not found")
     if t.status != "open" or t.slots_open < 1:
         raise HTTPException(400, "Team is not accepting applications")
-    if t.deadline and t.deadline < date.today():
+    if t.deadline and t.deadline < campus_today():
         raise HTTPException(400, "Application deadline has passed")
     if any(m.user_id == user.id for m in t.members):
         raise HTTPException(400, "You are already in this team")

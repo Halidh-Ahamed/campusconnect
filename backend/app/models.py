@@ -12,6 +12,15 @@ def now():
     return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
+def campus_today() -> date:
+    """Today's date where the students are (APP_TIMEZONE, default Asia/Kolkata), not on the
+    server: a Render box runs in UTC, 5.5 h behind IST, so deadlines closed late (audit D6)."""
+    from zoneinfo import ZoneInfo
+
+    from .config import settings
+    return datetime.now(ZoneInfo(settings.app_timezone)).date()
+
+
 class University(Base):
     __tablename__ = "universities"
     id: Mapped[int] = mapped_column(primary_key=True)

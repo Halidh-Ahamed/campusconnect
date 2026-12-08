@@ -42,3 +42,5 @@ services:
         value: model2vec
       - key: HF_HOME             # keep the model inside the deployed build
         value: ./.hf-cache
+      - key: APP_TIMEZONE        # "today" for application deadlines
+        value: Asia/Kolkata

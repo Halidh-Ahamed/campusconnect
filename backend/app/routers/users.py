@@ -18,15 +18,6 @@ def me(user: User = Depends(current_user)):
 @router.put("/me", response_model=MeOut)
 def update_me(body: ProfileIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
     data = body.model_dump(exclude_unset=True)
-    for key in ("skills", "interests"):
-        if key in data and data[key] is not None:
-            seen, out = set(), []
-            for s in data[key]:
-                s = s.strip()[:50]
-                if s and s.lower() not in seen:
-                    seen.add(s.lower())
-                    out.append(s)
-            data[key] = out[:30]
     for k, v in data.items():
         setattr(user, k, v)
     db.commit()
