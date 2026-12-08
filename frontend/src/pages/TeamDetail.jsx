@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
-import { useAuth } from '../App'
+import { useAuth } from '../auth'
 import { Chips, Err, ReportBlock, ScoreBadge, ScoreBreakdown } from '../components/ui'
 import { GitHubCard } from './Profile'
 
@@ -32,19 +32,21 @@ export default function TeamDetail() {
   const [msg, setMsg] = useState('')
   const [error, setError] = useState('')
 
-  const load = useCallback(async () => {
-    try {
-      const team = await api(`/teams/${id}`); setT(team)
+  const [version, setVersion] = useState(0)   // bump to reload after an action
+  useEffect(() => {
+    const ctl = new AbortController(), opt = { signal: ctl.signal }
+    api(`/teams/${id}`, opt).then(async team => {
+      setT(team)
       if (team.my_status === 'owner') {
-        setApps(await api(`/teams/${id}/applications`))
-        setSugg(await api(`/teams/${id}/suggestions?limit=5`))
-        setComplete(await api(`/teams/${id}/suggestions?mode=complete`))
+        const [a, s, c] = await Promise.all([api(`/teams/${id}/applications`, opt),
+          api(`/teams/${id}/suggestions?limit=5`, opt), api(`/teams/${id}/suggestions?mode=complete`, opt)])
+        setApps(a); setSugg(s); setComplete(c)
       }
-    } catch (e) { setError(e.message) }
-  }, [id])
-  useEffect(() => { load() }, [load])
+    }).catch(e => { if (e.name !== 'AbortError') setError(e.message) })
+    return () => ctl.abort()
+  }, [id, version])
 
-  const act = async (fn) => { setError(''); try { await fn(); await load() } catch (e) { setError(e.message) } }
+  const act = async (fn) => { setError(''); try { await fn(); setVersion(v => v + 1) } catch (e) { setError(e.message) } }
   if (!t) return error ? <Err error={error} /> : <div>Loading…</div>
   const isOwner = t.my_status === 'owner', isMember = isOwner || t.my_status === 'member'
 

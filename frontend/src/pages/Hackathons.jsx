@@ -1,15 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import { useApi } from '../hooks'
 import { Link } from 'react-router-dom'
 import { api } from '../api'
 import { Err } from '../components/ui'
 
 export default function Hackathons() {
-  const [list, setList] = useState([])
+  const { data: list, error: loadError, reload: load } = useApi('/hackathons?limit=100')
   const [show, setShow] = useState(false)
   const [f, setF] = useState({ name: '', description: '', url: '', start_date: '', end_date: '' })
   const [error, setError] = useState('')
-  const load = () => api('/hackathons').then(setList).catch(e => setError(e.message))
-  useEffect(() => { load() }, [])
   const set = k => e => setF({ ...f, [k]: e.target.value })
   const create = async (e) => {
     e.preventDefault(); setError('')
@@ -33,9 +32,10 @@ export default function Hackathons() {
           <button className="primary">Create</button>
         </form>
       )}
-      <Err error={error} />
+      <Err error={error || loadError} />
       <div className="list">
-        {list.map(h => (
+        {!list && !loadError && <p className="muted">Loading…</p>}
+        {(list || []).map(h => (
           <div className="card item" key={h.id}>
             <div className="row between">
               <h3>{h.name}</h3>
@@ -49,7 +49,7 @@ export default function Hackathons() {
             </div>
           </div>
         ))}
-        {!list.length && <p className="muted">No hackathons yet. Add the next one at your university.</p>}
+        {list?.length === 0 && <p className="muted">No hackathons yet. Add the next one at your university.</p>}
       </div>
     </div>
   )

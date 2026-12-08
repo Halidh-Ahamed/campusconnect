@@ -1,6 +1,7 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Navigate, NavLink, Route, Routes, useNavigate } from 'react-router-dom'
 import { api, getToken, setToken } from './api'
+import { AuthCtx } from './auth'
 import Auth from './pages/Auth'
 import Profile from './pages/Profile'
 import Hackathons from './pages/Hackathons'
@@ -10,22 +11,32 @@ import TeamDetail from './pages/TeamDetail'
 import Dashboard from './pages/Dashboard'
 import Admin from './pages/Admin'
 
-const AuthCtx = createContext(null)
-export const useAuth = () => useContext(AuthCtx)
-
 export default function App() {
   const [me, setMe] = useState(null)
   const [loading, setLoading] = useState(!!getToken())
+  const [version, setVersion] = useState(0)   // bump to re-read /me
+  const [notice, setNotice] = useState('')
   const nav = useNavigate()
 
-  const refresh = useCallback(async () => {
-    if (!getToken()) { setMe(null); setLoading(false); return }
-    try { setMe(await api('/me')) } catch { setToken(null); setMe(null) }
-    setLoading(false)
-  }, [])
-  useEffect(() => { refresh() }, [refresh])
+  useEffect(() => {
+    if (!getToken()) return
+    let live = true
+    api('/me')
+      .then(u => { if (live) setMe(u) })
+      .catch(() => { if (live) { setToken(null); setMe(null) } })
+      .finally(() => { if (live) setLoading(false) })
+    return () => { live = false }
+  }, [version])
+  const refresh = useCallback(() => setVersion(v => v + 1), [])
 
-  const login = async (token) => { setToken(token); await refresh() }
+  // api.js fires this when a request comes back 401 (token expired or account deleted)
+  useEffect(() => {
+    const onLogout = () => { setMe(null); setNotice('Your session ended. Please log in again.'); nav('/') }
+    window.addEventListener('cc:logout', onLogout)
+    return () => window.removeEventListener('cc:logout', onLogout)
+  }, [nav])
+
+  const login = async (token) => { setToken(token); setNotice(''); setMe(await api('/me')) }
   const logout = () => { setToken(null); setMe(null); nav('/') }
 
   if (loading) return <div className="center">Loading…</div>
@@ -49,6 +60,7 @@ export default function App() {
         )}
       </header>
       <main className="container">
+        {notice && !ok && <div className="banner" role="status">{notice}</div>}
         {profileEmpty && <div className="banner">Add your skills and a contact handle in your <NavLink to="/profile">profile</NavLink> so teams can find you.</div>}
         <Routes>
           {!ok ? (

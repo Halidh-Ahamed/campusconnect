@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
-import { useAuth } from '../App'
+import { useAuth } from '../auth'
 import { Err, SkillInput } from '../components/ui'
 
 // Server-side, cached GitHub summary (the public API allows only 60 requests/hour per IP,

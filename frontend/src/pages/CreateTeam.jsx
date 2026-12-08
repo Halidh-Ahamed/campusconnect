@@ -1,17 +1,19 @@
-import { useEffect, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useState } from 'react'
+import { useApi } from '../hooks'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
 import { Chips, Err, SkillInput } from '../components/ui'
 
 export default function CreateTeam() {
   const [params] = useSearchParams()
   const nav = useNavigate()
-  const [hacks, setHacks] = useState([])
+  const { data: hacks, error: hacksError } = useApi('/hackathons?limit=100')
   const [f, setF] = useState({ hackathon_id: params.get('hackathon_id') || '', name: '', description: '', required_skills: [], slots_open: 2, deadline: '', domain: '', tech_category: '' })
   const [ai, setAi] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  useEffect(() => { api('/hackathons').then(h => { setHacks(h); if (!f.hackathon_id && h[0]) setF(x => ({ ...x, hackathon_id: String(h[0].id) })) }) }, [])
+  // Default to the first hackathon unless one was chosen (derived, not copied into state)
+  const hackathonId = f.hackathon_id || (hacks?.[0] ? String(hacks[0].id) : '')
   const set = k => e => setF({ ...f, [k]: e.target.value })
 
   const analyze = async () => {
@@ -27,17 +29,19 @@ export default function CreateTeam() {
   const submit = async (e) => {
     e.preventDefault(); setError('')
     try {
-      const t = await api('/teams', { method: 'POST', body: { ...f, hackathon_id: Number(f.hackathon_id), slots_open: Number(f.slots_open),
+      const t = await api('/teams', { method: 'POST', body: { ...f, hackathon_id: Number(hackathonId), slots_open: Number(f.slots_open),
         deadline: f.deadline || null, domain: f.domain || null, tech_category: f.tech_category || null } })
       nav(`/teams/${t.id}`)
     } catch (err) { setError(err.message) }
   }
 
-  if (!hacks.length) return <div className="card wide">Add a hackathon first on the <a href="/hackathons">Hackathons</a> page.</div>
+  if (hacksError) return <Err error={hacksError} />
+  if (!hacks) return <div className="card wide muted">Loading…</div>
+  if (!hacks.length) return <div className="card wide">Add a hackathon first on the <Link to="/hackathons">Hackathons</Link> page.</div>
   return (
     <form className="card wide" onSubmit={submit}>
       <h2>Post your team</h2>
-      <label>Hackathon<select value={f.hackathon_id} onChange={set('hackathon_id')} required>
+      <label>Hackathon<select value={hackathonId} onChange={set('hackathon_id')} required>
         {hacks.map(h => <option key={h.id} value={h.id}>{h.name}</option>)}</select></label>
       <label>Team / project name<input value={f.name} onChange={set('name')} required /></label>
       <label>Idea description<textarea rows="4" value={f.description} onChange={set('description')} placeholder="What are you building and for whom?" /></label>

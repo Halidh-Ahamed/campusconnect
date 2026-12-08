@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
-import { useAuth } from '../App'
+import { useAuth } from '../auth'
 import { Err } from '../components/ui'
 
 export default function Auth() {
@@ -16,7 +16,7 @@ export default function Auth() {
     const t = setTimeout(() => setCooldown(c => c - 1), 1000)
     return () => clearTimeout(t)
   }, [cooldown])
-  useEffect(() => { api('/auth/universities').then(setUnis).catch(() => {}) }, [])
+  useEffect(() => { api('/auth/universities').then(setUnis).catch(e => setError(`Couldn't reach the server: ${e.message}`)) }, [])
   const set = k => e => setForm({ ...form, [k]: e.target.value })
 
   const submit = async (e) => {

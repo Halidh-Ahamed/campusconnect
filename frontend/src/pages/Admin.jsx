@@ -1,20 +1,17 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useState } from 'react'
+import { useApi } from '../hooks'
 import { api } from '../api'
 import { Err } from '../components/ui'
 
 // Campus moderation: open reports first. Every action can be undone from here.
 export default function Admin() {
   const [status, setStatus] = useState('open')
-  const [reports, setReports] = useState(null)
   const [notes, setNotes] = useState({})
   const [error, setError] = useState('')
 
-  const load = useCallback(async () => {
-    try { setReports(await api(`/admin/reports?status=${status}`)); setError('') } catch (e) { setError(e.message) }
-  }, [status])
-  useEffect(() => { load() }, [load])
+  const { data: reports, error: loadError, reload: load } = useApi(`/admin/reports?status=${status}&limit=100`)
 
-  const act = async (fn) => { setError(''); try { await fn(); await load() } catch (e) { setError(e.message) } }
+  const act = async (fn) => { setError(''); try { await fn(); load() } catch (e) { setError(e.message) } }
   const resolve = (r, action) => act(() => api(`/admin/reports/${r.id}/resolve`, {
     method: 'POST', body: { action, note: notes[r.id] || '' } }))
 
@@ -26,8 +23,8 @@ export default function Admin() {
           <option value="open">Open reports</option><option value="resolved">Resolved</option><option value="all">All</option>
         </select>
       </div>
-      <Err error={error} />
-      {reports === null ? <p className="muted">Loading…</p> : !reports.length ? <p className="muted">No {status === 'all' ? '' : status} reports.</p> : (
+      <Err error={error || loadError} />
+      {reports === null && !loadError ? <p className="muted">Loading…</p> : !reports?.length ? <p className="muted">No {status === 'all' ? '' : status} reports.</p> : (
         <div className="list">
           {reports.map(r => (
             <div className="card item" key={r.id}>

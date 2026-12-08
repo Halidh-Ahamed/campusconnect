@@ -1,17 +1,17 @@
 import { useEffect, useState } from 'react'
+import { useApi } from '../hooks'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
 import { Chips, Err, ScoreBadge } from '../components/ui'
-import { useAuth } from '../App'
+import { useAuth } from '../auth'
 
 export default function Teams() {
   const { me } = useAuth()
   const [params, setParams] = useSearchParams()
-  const [teams, setTeams] = useState([])
-  const [hacks, setHacks] = useState([])
+  const [teams, setTeams] = useState(null)
+  const hacks = useApi('/hackathons?limit=100')
   const [error, setError] = useState('')
   const [q, setQ] = useState(params.get('q') || '')
-  useEffect(() => { api('/hackathons').then(setHacks).catch(() => {}) }, [])
   const [total, setTotal] = useState(0)
   const [more, setMore] = useState(false)
   const PAGE = 20
@@ -28,12 +28,17 @@ export default function Teams() {
   const loadMore = async () => {
     setMore(true)
     try {
-      const p = new URLSearchParams(params); p.set('limit', PAGE); p.set('offset', teams.length)
+      const p = new URLSearchParams(params); p.set('limit', PAGE); p.set('offset', teams?.length || 0)
       const { data, total } = await api('/teams?' + p.toString(), { withTotal: true })
-      setTeams(ts => [...ts, ...data.filter(d => !ts.some(t => t.id === d.id))]); setTotal(total)
+      setTeams(ts => [...(ts || []), ...data.filter(d => !ts.some(t => t.id === d.id))]); setTotal(total)
     } catch (e) { setError(e.message) } finally { setMore(false) }
   }
-  const upd = (k, v) => { const p = new URLSearchParams(params); v ? p.set(k, v) : p.delete(k); setParams(p) }
+  const upd = (k, v) => {
+    const p = new URLSearchParams(params)
+    if (v) p.set(k, v)
+    else p.delete(k)
+    setParams(p)
+  }
 
   return (
     <div>
@@ -41,7 +46,7 @@ export default function Teams() {
       <div className="filters">
         <select value={params.get('hackathon_id') || ''} onChange={e => upd('hackathon_id', e.target.value)}>
           <option value="">All hackathons</option>
-          {hacks.map(h => <option key={h.id} value={h.id}>{h.name}</option>)}
+          {(hacks.data || []).map(h => <option key={h.id} value={h.id}>{h.name}</option>)}
         </select>
         <select value={params.get('skill') || ''} onChange={e => upd('skill', e.target.value)}>
           <option value="">Any skill needed</option>
@@ -52,9 +57,10 @@ export default function Teams() {
         </select>
         <form onSubmit={e => { e.preventDefault(); upd('q', q) }}><input placeholder="Search ideas…" value={q} onChange={e => setQ(e.target.value)} /></form>
       </div>
-      <Err error={error} />
-      <div className="list">
-        {teams.map(t => (
+      <Err error={error || hacks.error} />
+      <div className="list" aria-busy={teams === null}>
+        {teams === null && !error && <p className="muted">Loading teams…</p>}
+        {(teams || []).map(t => (
           <Link to={`/teams/${t.id}`} className="card item clickable" key={t.id}>
             <div className="row between">
               <h3>{t.name}</h3>
@@ -67,8 +73,8 @@ export default function Teams() {
               {t.my_status && <span className={`status ${t.my_status}`}>{t.my_status}</span>}</div>
           </Link>
         ))}
-        {!teams.length && <p className="muted">No open teams match. Be the first to post one.</p>}
-        {teams.length < total && (
+        {teams?.length === 0 && <p className="muted">No open teams match. Be the first to post one.</p>}
+        {teams && teams.length < total && (
           <button className="btn" onClick={loadMore} disabled={more}>
             {more ? 'Loading…' : `Show more (${total - teams.length} left)`}
           </button>

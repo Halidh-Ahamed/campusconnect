@@ -12,7 +12,10 @@ let vocabCache = null
 export function SkillInput({ value, onChange, placeholder = 'Add a skill and press Enter' }) {
   const [text, setText] = useState('')
   const [vocab, setVocab] = useState(vocabCache || [])
-  useEffect(() => { if (!vocabCache) api('/skills').then(v => { vocabCache = v; setVocab(v) }).catch(() => {}) }, [])
+  // Suggestions are optional: if they fail to load, typing any skill still works.
+  useEffect(() => {
+    if (!vocabCache) api('/skills').then(v => { vocabCache = v; setVocab(v) }).catch(e => console.warn('skill suggestions unavailable:', e.message))
+  }, [])
   const add = (s) => {
     s = s.trim()
     if (s && !value.some(v => v.toLowerCase() === s.toLowerCase())) onChange([...value, s])
@@ -21,9 +24,12 @@ export function SkillInput({ value, onChange, placeholder = 'Add a skill and pre
   return (
     <div className="skill-input">
       <div className="chips">
-        {value.map(s => <span key={s} className="chip removable" onClick={() => onChange(value.filter(v => v !== s))}>{s} ✕</span>)}
+        {value.map(s => (
+          <button type="button" key={s} className="chip removable" aria-label={`Remove ${s}`}
+            onClick={() => onChange(value.filter(v => v !== s))}>{s} ✕</button>
+        ))}
       </div>
-      <input list="skill-vocab" value={text} placeholder={placeholder}
+      <input list="skill-vocab" value={text} placeholder={placeholder} aria-label={placeholder}
         onChange={e => setText(e.target.value)}
         onKeyDown={e => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); add(text) } }}
         onBlur={() => text && add(text)} />
@@ -36,7 +42,7 @@ export function ScoreBadge({ match }) {
   if (!match) return null
   const t = match.total
   const cls = t >= 70 ? 'high' : t >= 40 ? 'mid' : 'low'
-  return <span className={`score ${cls}`} title="Your fit for this team">{t}% fit</span>
+  return <span className={`score ${cls}`} title="Your fit for this team" aria-label={`${t} percent fit`}>{t}% fit</span>
 }
 
 export function ScoreBreakdown({ score }) {
@@ -45,7 +51,7 @@ export function ScoreBreakdown({ score }) {
   const row = (label, k, hint) => k in c && (
     <div className="bar-row" key={k} title={hint}>
       <span>{label} <small>(×{w[k]})</small></span>
-      <div className="bar"><div style={{ width: `${Math.round(c[k] * 100)}%` }} /></div>
+      <div className="bar" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(c[k] * 100)}><div style={{ width: `${Math.round(c[k] * 100)}%` }} /></div>
       <span>{Math.round(c[k] * 100)}%</span>
     </div>
   )
@@ -61,23 +67,44 @@ export function ScoreBreakdown({ score }) {
   )
 }
 
+// Report / block with an inline form instead of window.prompt/confirm (audit F7).
 export function ReportBlock({ userId, teamId, onBlocked }) {
+  const [mode, setMode] = useState(null)       // null | 'report' | 'block'
+  const [reason, setReason] = useState('')
   const [msg, setMsg] = useState('')
-  const report = async () => {
-    const reason = prompt('Why are you reporting this?')
-    if (!reason) return
-    try { await api('/reports', { method: 'POST', body: { target_user_id: userId, target_team_id: teamId, reason } }); setMsg('Reported. Thanks.') }
-    catch (e) { setMsg(e.message) }
+  const report = async (e) => {
+    e.preventDefault()
+    try {
+      await api('/reports', { method: 'POST', body: { target_user_id: userId, target_team_id: teamId, reason } })
+      setMsg('Reported. A campus moderator will look at it.'); setMode(null); setReason('')
+    } catch (err) { setMsg(err.message) }
   }
   const block = async () => {
-    if (!userId || !confirm('Block this person? You will no longer see each other\'s teams.')) return
-    try { await api(`/blocks/${userId}`, { method: 'POST' }); setMsg('Blocked.'); onBlocked?.() } catch (e) { setMsg(e.message) }
+    try { await api(`/blocks/${userId}`, { method: 'POST' }); setMsg('Blocked.'); setMode(null); onBlocked?.() }
+    catch (e) { setMsg(e.message) }
   }
   return (
     <span className="mod">
-      <button className="link small" onClick={report}>Report</button>
-      {userId && <button className="link small" onClick={block}>Block</button>}
-      {msg && <small> {msg}</small>}
+      {mode === null && <>
+        <button className="link small" onClick={() => { setMode('report'); setMsg('') }}>Report</button>
+        {userId && <button className="link small" onClick={() => { setMode('block'); setMsg('') }}>Block</button>}
+      </>}
+      {mode === 'report' && (
+        <form className="inline-form" onSubmit={report}>
+          <input aria-label="Reason for the report" autoFocus required minLength={3} maxLength={1000}
+            placeholder="What's wrong? (spam, harassment, fake profile…)" value={reason} onChange={e => setReason(e.target.value)} />
+          <button className="small danger">Send report</button>
+          <button type="button" className="link small" onClick={() => setMode(null)}>Cancel</button>
+        </form>
+      )}
+      {mode === 'block' && (
+        <span className="inline-form" role="group" aria-label="Confirm block">
+          <small>Block this person? You will no longer see each other's teams.</small>
+          <button className="small danger" onClick={block}>Block</button>
+          <button className="link small" onClick={() => setMode(null)}>Cancel</button>
+        </span>
+      )}
+      {msg && <small role="status"> {msg}</small>}
     </span>
   )
 }
