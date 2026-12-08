@@ -27,7 +27,15 @@ class User(Base):
     password_hash: Mapped[str] = mapped_column(String(300))
     name: Mapped[str] = mapped_column(String(120))
     is_verified: Mapped[bool] = mapped_column(Boolean, default=False)
-    verify_code: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    # Email verification: only an HMAC of the code is stored; it expires and allows few attempts.
+    verify_code_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    verify_expires_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    verify_attempts: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    verify_sent_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    codes_sent_in_window: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    code_window_start: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    # Set when someone re-registers an unverified email; applied only after that code is verified.
+    pending_password_hash: Mapped[str | None] = mapped_column(String(300), nullable=True)
     year: Mapped[int | None] = mapped_column(Integer, nullable=True)
     department: Mapped[str | None] = mapped_column(String(120), nullable=True)
     bio: Mapped[str] = mapped_column(Text, default="")

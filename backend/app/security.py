@@ -36,6 +36,15 @@ def new_code() -> str:
     return f"{secrets.randbelow(1_000_000):06d}"
 
 
+def hash_code(email: str, code: str) -> str:
+    """Keyed hash of a verification code: a leaked DB row doesn't reveal a usable code."""
+    return hmac.new(settings.jwt_secret.encode(), f"{email.lower()}:{code}".encode(), hashlib.sha256).hexdigest()
+
+
+def code_matches(email: str, code: str, stored_hash: str | None) -> bool:
+    return bool(stored_hash) and hmac.compare_digest(hash_code(email, code.strip()), stored_hash)
+
+
 def create_token(user_id: int) -> str:
     now = datetime.now(timezone.utc)
     claims = {"sub": str(user_id), "iat": now, "exp": now + timedelta(hours=settings.jwt_expire_hours),
