@@ -184,7 +184,7 @@ npm run dev                             # app on http://localhost:5173
 
 Log in as `asha@demo.edu` / `password123`, or sign up with any `@demo.edu` email (locally the verification code is printed in the API terminal; in production it's emailed via SMTP). To use your real university, set `UNIVERSITY_NAME` and `UNIVERSITY_DOMAIN` before the first start (see `backend/.env.example`).
 
-Tests: `cd backend && pytest -q`
+Tests: `cd backend && pytest -q` (SQLite). Same suite on Postgres: `TEST_DATABASE_URL=postgresql://user:pass@localhost/cc_test pytest -q` (the database is wiped). GitHub Actions runs both, plus the frontend lint and build, on every push (`.github/workflows/ci.yml`).
 
 ### Database migrations (Alembic)
 
