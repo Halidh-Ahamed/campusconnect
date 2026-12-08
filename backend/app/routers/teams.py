@@ -29,30 +29,43 @@ def get_team(db: Session, tid: int, user: User) -> Team:
     return t
 
 
-def team_out(db: Session, t: Team, viewer: User, detail: bool = False, with_match: bool = True) -> TeamOut:
+class _Ctx:
+    """Everything team_out needs that isn't on the Team row, loaded for MANY teams at once
+    (2 queries total instead of 2 per team: audit D2)."""
+
+    def __init__(self, db: Session, teams: list[Team], viewer: User):
+        ids = [t.id for t in teams]
+        hk_ids = {t.hackathon_id for t in teams}
+        self.hk_names = dict(db.execute(select(Hackathon.id, Hackathon.name).where(Hackathon.id.in_(hk_ids))).all()) \
+            if hk_ids else {}
+        self.app_status = dict(db.execute(select(Application.team_id, Application.status).where(
+            Application.user_id == viewer.id, Application.team_id.in_(ids))).all()) if ids else {}
+
+
+def team_out(db: Session, t: Team, viewer: User, detail: bool = False, with_match: bool = True,
+             ctx: _Ctx | None = None) -> TeamOut:
+    ctx = ctx or _Ctx(db, [t], viewer)
     member_ids = {m.user_id for m in t.members}
     if viewer.id == t.owner_id:
         my = "owner"
     elif viewer.id in member_ids:
         my = "member"
     else:
-        my = db.scalar(select(Application.status).where(Application.team_id == t.id, Application.user_id == viewer.id))
+        my = ctx.app_status.get(t.id)
     is_member = viewer.id in member_ids
     members = []
     if detail:
         members = [MemberOut(user=PublicUser.model_validate(m.user), role=m.role,
                              contact_handle=m.user.contact_handle if is_member else None) for m in t.members]
-    hk = db.get(Hackathon, t.hackathon_id)
     base = {k: getattr(t, k) for k in ("id", "hackathon_id", "owner_id", "name", "description", "required_skills",
                                        "slots_open", "deadline", "domain", "tech_category", "status", "created_at")}
-    out = TeamOut(**base, **{
-        "hackathon_name": hk.name if hk else None,
+    return TeamOut(**base, **{
+        "hackathon_name": ctx.hk_names.get(t.hackathon_id),
         "member_count": len(t.members),
         "members": members,
         "my_status": my,
         "match": ai.score_candidate(t, viewer) if with_match and not is_member else None,
     })
-    return out
 
 
 def app_out(a: Application, team: Team, reveal: bool = False, score: dict | None = None) -> ApplicationOut:
@@ -88,7 +101,8 @@ def list_teams(hackathon_id: int | None = None, skill: str | None = None, q: str
     if skill:
         s = ai.norm_skill(skill)
         teams = [t for t in teams if s in {ai.norm_skill(x) for x in t.required_skills}]
-    outs = [team_out(db, t, user) for t in teams]
+    ctx = _Ctx(db, teams, user)
+    outs = [team_out(db, t, user, ctx=ctx) for t in teams]
     if sort == "match":
         outs.sort(key=lambda o: -(o.match or {"total": -1})["total"])
     elif sort == "deadline":
@@ -149,8 +163,11 @@ def update_team(tid: int, body: dict, user: User = Depends(verified_user), db: S
 
 @router.get("/me/teams", response_model=list[TeamOut])
 def my_teams(user: User = Depends(verified_user), db: Session = Depends(get_db)):
-    ids = db.scalars(select(TeamMember.team_id).where(TeamMember.user_id == user.id)).all()
-    return [team_out(db, get_team(db, i, user), user, detail=True) for i in ids]
+    teams = db.scalars(select(Team).options(selectinload(Team.members).selectinload(TeamMember.user))
+                       .join(TeamMember).where(TeamMember.user_id == user.id,
+                                               Team.university_id == user.university_id)).unique().all()
+    ctx = _Ctx(db, teams, user)
+    return [team_out(db, t, user, detail=True, ctx=ctx) for t in teams]
 
 
 # ---------------------------------------------------------------- applications
@@ -251,12 +268,14 @@ def withdraw(aid: int, user: User = Depends(verified_user), db: Session = Depend
 def my_applications(user: User = Depends(verified_user), db: Session = Depends(get_db)):
     apps = db.scalars(select(Application).options(selectinload(Application.user), selectinload(Application.team))
                       .where(Application.user_id == user.id).order_by(Application.created_at.desc())).all()
+    owner_ids = {a.team.owner_id for a in apps if a.status == "accepted"}
+    handles = dict(db.execute(select(User.id, User.contact_handle).where(User.id.in_(owner_ids))).all()) \
+        if owner_ids else {}
     out = []
     for a in apps:
         o = app_out(a, a.team)
         if a.status == "accepted":  # reveal the team owner's contact to the accepted applicant
-            owner = db.get(User, a.team.owner_id)
-            o = o.model_copy(update={"contact_handle": owner.contact_handle})
+            o = o.model_copy(update={"contact_handle": handles.get(a.team.owner_id)})
         out.append(o)
     return out
 

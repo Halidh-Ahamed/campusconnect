@@ -10,16 +10,25 @@ from ..security import verified_user
 router = APIRouter(prefix="/hackathons", tags=["hackathons"])
 
 
-def _out(h: Hackathon, db: Session) -> HackathonOut:
-    n = db.scalar(select(func.count()).select_from(Team).where(Team.hackathon_id == h.id, Team.status != "closed"))
-    return HackathonOut.model_validate(h).model_copy(update={"team_count": n or 0})
+def _team_counts(db: Session, ids: list[int]) -> dict[int, int]:
+    """Active team count per hackathon in ONE grouped query (no per-row count: audit D2)."""
+    if not ids:
+        return {}
+    return dict(db.execute(select(Team.hackathon_id, func.count()).where(
+        Team.hackathon_id.in_(ids), Team.status != "closed").group_by(Team.hackathon_id)).all())
+
+
+def _out(h: Hackathon, db: Session, counts: dict[int, int] | None = None) -> HackathonOut:
+    counts = _team_counts(db, [h.id]) if counts is None else counts
+    return HackathonOut.model_validate(h).model_copy(update={"team_count": counts.get(h.id, 0)})
 
 
 @router.get("", response_model=list[HackathonOut])
 def list_hackathons(user: User = Depends(verified_user), db: Session = Depends(get_db)):
     rows = db.scalars(select(Hackathon).where(Hackathon.university_id == user.university_id)
-                      .order_by(Hackathon.start_date.is_(None), Hackathon.start_date))
-    return [_out(h, db) for h in rows]
+                      .order_by(Hackathon.start_date.is_(None), Hackathon.start_date)).all()
+    counts = _team_counts(db, [h.id for h in rows])
+    return [_out(h, db, counts) for h in rows]
 
 
 @router.post("", response_model=HackathonOut, status_code=201)
