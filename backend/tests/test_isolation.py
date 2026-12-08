@@ -34,9 +34,15 @@ def world(client):
     team = client.post("/api/teams", headers=b_owner, json={"hackathon_id": hk["id"], "name": "B team",
                                                             "required_skills": ["React"]}).json()
     app_ = client.post(f"/api/teams/{team['id']}/apply", headers=b_member, json={}).json()
+    rep = client.post("/api/reports", headers=b_member, json={"target_team_id": team["id"], "reason": "B report"}).json()
     IDS.update(user=client.get("/api/me", headers=b_owner).json()["id"], hackathon=hk["id"], team=team["id"],
-               application=app_["id"])
-    return {"a": a}
+               application=app_["id"], report=rep["id"])
+    # Alice is a moderator at A: admin routes must still never reach B's data.
+    from app.config import settings
+    old = settings.admin_emails
+    settings.admin_emails = "alice@demo.edu"
+    yield {"a": a}
+    settings.admin_emails = old
 
 
 CASES = [
@@ -55,6 +61,9 @@ CASES = [
     ("POST", "/api/reports", {"target_user_id": "{user}", "reason": "spam spam"}),
     ("POST", "/api/reports", {"target_team_id": "{team}", "reason": "spam spam"}),
     ("POST", "/api/teams", {"hackathon_id": "{hackathon}", "name": "x"}),
+    ("POST", "/api/admin/reports/{report}/resolve", {"action": "dismiss"}),
+    ("POST", "/api/admin/users/{user}/unsuspend", None),
+    ("POST", "/api/admin/teams/{team}/unhide", None),
 ]
 
 
@@ -75,6 +84,7 @@ def test_cross_university_access_is_404(client, world, method, path, body):
 def test_lists_do_not_include_other_university(client, world):
     assert client.get("/api/teams?only_open=false", headers=world["a"]).json() == []
     assert client.get("/api/hackathons", headers=world["a"]).json() == []
+    assert client.get("/api/admin/reports?status=all", headers=world["a"]).json() == []
 
 
 def test_same_university_report_and_block_still_work(client, world):

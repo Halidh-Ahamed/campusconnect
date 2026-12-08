@@ -130,6 +130,8 @@ def login(request: Request, body: LoginIn, db: Session = Depends(get_db)):
     db.commit()
     if not user.is_verified:
         raise HTTPException(403, "Verify your university email first")
+    if user.is_suspended:
+        raise HTTPException(403, "This account is suspended. Contact your campus moderators.")
     return TokenOut(access_token=create_token(user.id))
 
 

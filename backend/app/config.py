@@ -44,6 +44,13 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:5173"
     ai_mode: str = "auto"
     app_timezone: str = "Asia/Kolkata"   # used for deadlines ("today" at the university)
+    # Moderators: comma-separated emails. Config, not a DB flag, so no API bug can make
+    # someone an admin; an admin only sees their own university's reports.
+    admin_emails: str = ""
+    github_token: str = ""                # optional; raises GitHub's limit from 60 to 5,000 req/h
+
+    def is_admin_email(self, email: str) -> bool:
+        return email.lower() in {e.strip().lower() for e in self.admin_emails.split(",") if e.strip()}
 
     @field_validator("app_timezone")
     @classmethod

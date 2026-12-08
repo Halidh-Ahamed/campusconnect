@@ -16,7 +16,7 @@ def _team_counts(db: Session, ids: list[int]) -> dict[int, int]:
     if not ids:
         return {}
     return dict(db.execute(select(Team.hackathon_id, func.count()).where(
-        Team.hackathon_id.in_(ids), Team.status != "closed").group_by(Team.hackathon_id)).all())
+        Team.hackathon_id.in_(ids), Team.status != "closed", Team.is_hidden.is_(False)).group_by(Team.hackathon_id)).all())
 
 
 def _out(h: Hackathon, db: Session, counts: dict[int, int] | None = None) -> HackathonOut:

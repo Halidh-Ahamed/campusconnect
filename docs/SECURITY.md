@@ -33,3 +33,10 @@ Security headers (`nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, HSTS in
 - No admin moderation workflow yet (reports are stored but not reviewed in-app).
 - Accept race condition on concurrent accepts (M3).
 - Rate limits are per instance; multiple instances would need Redis.
+
+## Moderation
+
+- Moderators are the emails in `ADMIN_EMAILS` (comma-separated). It's config, not a database flag, so no API bug can promote someone. A moderator only sees reports from their own university.
+- `GET /api/admin/reports`, then `POST /api/admin/reports/{id}/resolve` with `dismiss`, `hide_team` or `suspend_user`. Hidden teams disappear for everyone except their members. Suspended users get 403 on every request (including tokens issued earlier) and can't log in.
+- Every action is reversible (`/admin/users/{id}/unsuspend`, `/admin/teams/{id}/unhide`) and logged in `events` as `admin_action`.
+- Moderators can't suspend other moderators through the API.

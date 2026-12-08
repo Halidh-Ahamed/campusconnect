@@ -64,12 +64,20 @@ def current_user(
     except (jwt.PyJWTError, KeyError, ValueError):
         raise HTTPException(401, "Invalid or expired token")
     user = db.get(User, uid)
-    if not user:
+    if not user or user.deleted_at:
         raise HTTPException(401, "User not found")
+    if user.is_suspended:
+        raise HTTPException(403, "This account is suspended. Contact your campus moderators.")
     return user
 
 
 def verified_user(user: User = Depends(current_user)) -> User:
     if not user.is_verified:
         raise HTTPException(403, "Verify your university email first")
+    return user
+
+
+def admin_user(user: User = Depends(verified_user)) -> User:
+    if not settings.is_admin_email(user.email):
+        raise HTTPException(403, "Moderators only")
     return user

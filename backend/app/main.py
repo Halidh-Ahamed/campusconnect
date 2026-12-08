@@ -16,7 +16,7 @@ from .db import SessionLocal
 from .limits import limiter, rate_limit_handler
 from .migrate import upgrade_to_head
 from .models import University
-from .routers import auth, hackathons, moderation, teams, users
+from .routers import admin, auth, hackathons, moderation, teams, users
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 log = logging.getLogger("campusconnect")
@@ -80,7 +80,7 @@ def create_app() -> FastAPI:
             response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
         return response
 
-    for r in (auth.router, users.router, hackathons.router, teams.router, moderation.router):
+    for r in (auth.router, users.router, hackathons.router, teams.router, moderation.router, admin.router):
         application.include_router(r, prefix="/api")
 
     @application.get("/api/health")

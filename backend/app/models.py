@@ -1,7 +1,7 @@
 """Database models. Every tenant-scoped table carries university_id for multi-university expansion."""
 from datetime import date, datetime, timezone
 
-from sqlalchemy import JSON, Boolean, CheckConstraint, Date, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import JSON, false, Boolean, CheckConstraint, Date, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .db import Base
@@ -56,6 +56,9 @@ class User(Base):
     interests: Mapped[list] = mapped_column(JSON, default=list)
     github_username: Mapped[str | None] = mapped_column(String(100), nullable=True)
     contact_handle: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    # Moderation / account lifecycle (migration 0005)
+    is_suspended: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
 
 
@@ -89,6 +92,7 @@ class Team(Base):
     domain: Mapped[str | None] = mapped_column(String(80), nullable=True)
     tech_category: Mapped[str | None] = mapped_column(String(80), nullable=True)
     status: Mapped[str] = mapped_column(String(20), default="open")  # open | full | closed
+    is_hidden: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())  # hidden by a moderator
     created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
 
     members: Mapped[list["TeamMember"]] = relationship(back_populates="team", cascade="all, delete-orphan")
@@ -142,8 +146,12 @@ class Report(Base):
     target_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
     target_team_id: Mapped[int | None] = mapped_column(ForeignKey("teams.id"), nullable=True)
     reason: Mapped[str] = mapped_column(Text)
-    status: Mapped[str] = mapped_column(String(20), default="open")
+    status: Mapped[str] = mapped_column(String(20), default="open")  # open | resolved
     created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+    resolution: Mapped[str | None] = mapped_column(String(20), nullable=True)  # dismiss | hide_team | suspend_user
+    resolution_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    resolved_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", name="fk_reports_resolved_by"), nullable=True)
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
 
 class Event(Base):

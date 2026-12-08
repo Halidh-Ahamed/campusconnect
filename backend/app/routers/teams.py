@@ -27,6 +27,8 @@ def get_team(db: Session, tid: int, user: User) -> Team:
     t = db.get(Team, tid, options=[selectinload(Team.members).selectinload(TeamMember.user)])
     if not t or t.university_id != user.university_id:
         raise HTTPException(404, "Team not found")
+    if t.is_hidden and all(m.user_id != user.id for m in t.members):
+        raise HTTPException(404, "Team not found")   # hidden by a moderator: only its members see it
     return t
 
 
@@ -92,7 +94,7 @@ def list_teams(hackathon_id: int | None = None, skill: str | None = None, q: str
     """Filtering happens in SQL where it can; the skill filter and "best fit" sort need every
     candidate team scored, so those run before the page is cut (embeddings are cached)."""
     stmt = (select(Team).options(selectinload(Team.members).selectinload(TeamMember.user))
-            .where(Team.university_id == user.university_id))
+            .where(Team.university_id == user.university_id, Team.is_hidden.is_(False)))
     if hackathon_id:
         stmt = stmt.where(Team.hackathon_id == hackathon_id)
     if only_open:
@@ -336,7 +338,8 @@ def suggestions(request: Request, tid: int, limit: int = Query(10, le=50),
         raise HTTPException(403, "Only the team owner can see suggestions")
     applied = set(db.scalars(select(Application.user_id).where(Application.team_id == tid)))
     exclude = {m.user_id for m in t.members} | blocked_ids(db, user.id) | applied
-    users = db.scalars(select(User).where(User.university_id == user.university_id, User.is_verified.is_(True))).all()
+    users = db.scalars(select(User).where(User.university_id == user.university_id, User.is_verified.is_(True),
+                                          User.is_suspended.is_(False), User.deleted_at.is_(None))).all()
     if mode == "complete":
         pool = [u for u in users if u.id not in exclude and u.skills]
         res = ai.complete_team(t, pool)

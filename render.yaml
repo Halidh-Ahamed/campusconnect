@@ -42,5 +42,7 @@ services:
         value: model2vec
       - key: HF_HOME             # keep the model inside the deployed build
         value: ./.hf-cache
+      - key: ADMIN_EMAILS        # moderators, comma-separated (e.g. your own university email)
+        sync: false
       - key: APP_TIMEZONE        # "today" for application deadlines
         value: Asia/Kolkata

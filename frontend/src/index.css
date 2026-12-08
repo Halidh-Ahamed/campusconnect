@@ -25,6 +25,7 @@ button, .btn { padding: 8px 14px; border-radius: 8px; border: 1px solid var(--li
 button:disabled { opacity: .5; cursor: default; }
 button.primary, .btn.primary { background: var(--brand); color: #fff; border-color: var(--brand); }
 button.small { padding: 4px 10px; font-size: .85rem; }
+button.danger { color: var(--bad); border-color: #fecaca; }
 button.link { border: none; background: none; color: var(--brand); padding: 0; margin: 0; }
 button.link.small { font-size: .8rem; color: var(--muted); }
 .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }

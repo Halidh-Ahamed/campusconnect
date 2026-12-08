@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from ..ai import SKILLS
+from ..config import settings
 from ..db import get_db
 from ..models import User
 from ..schemas import MeOut, ProfileIn, PublicUser
@@ -12,7 +13,7 @@ router = APIRouter(tags=["users"])
 
 @router.get("/me", response_model=MeOut)
 def me(user: User = Depends(current_user)):
-    return user
+    return MeOut.model_validate(user).model_copy(update={"is_admin": settings.is_admin_email(user.email)})
 
 
 @router.put("/me", response_model=MeOut)

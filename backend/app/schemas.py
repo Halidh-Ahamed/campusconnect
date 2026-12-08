@@ -82,6 +82,7 @@ class MeOut(PublicUser):
     is_verified: bool
     university_id: int
     contact_handle: str | None
+    is_admin: bool = False
 
 
 # ---- hackathons ----

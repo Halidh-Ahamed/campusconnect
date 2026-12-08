@@ -8,6 +8,7 @@ import Teams from './pages/Teams'
 import CreateTeam from './pages/CreateTeam'
 import TeamDetail from './pages/TeamDetail'
 import Dashboard from './pages/Dashboard'
+import Admin from './pages/Admin'
 
 const AuthCtx = createContext(null)
 export const useAuth = () => useContext(AuthCtx)
@@ -41,6 +42,7 @@ export default function App() {
             <NavLink to="/hackathons">Hackathons</NavLink>
             <NavLink to="/dashboard">My stuff</NavLink>
             <NavLink to="/profile">Profile</NavLink>
+            {me.is_admin && <NavLink to="/admin">Moderation</NavLink>}
             {import.meta.env.VITE_FEEDBACK_URL && <a href={import.meta.env.VITE_FEEDBACK_URL} target="_blank" rel="noreferrer">Feedback</a>}
             <button className="link" onClick={logout}>Log out</button>
           </nav>
@@ -59,6 +61,7 @@ export default function App() {
             <Route path="/hackathons" element={<Hackathons />} />
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/profile" element={<Profile />} />
+            {me.is_admin && <Route path="/admin" element={<Admin />} />}
             <Route path="*" element={<Navigate to="/teams" />} />
           </>)}
         </Routes>
