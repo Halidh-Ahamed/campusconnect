@@ -102,7 +102,7 @@ export default function TeamDetail() {
                 <div className="row">
                   <button className="primary small" onClick={() => act(() => api(`/applications/${a.id}/accept`, { method: 'POST' }))}>Accept</button>
                   <button className="small" onClick={() => act(() => api(`/applications/${a.id}/reject`, { method: 'POST' }))}>Decline</button>
-                  <ReportBlock userId={a.user.id} onBlocked={load} />
+                  <ReportBlock userId={a.user.id} onBlocked={() => setVersion(v => v + 1)} />
                 </div>
               ) : <span className={`status ${a.status}`}>{a.status}{a.contact_handle && ` · 📇 ${a.contact_handle}`}</span>}
             </Candidate>
