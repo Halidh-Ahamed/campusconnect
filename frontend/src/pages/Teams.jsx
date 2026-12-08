@@ -12,9 +12,27 @@ export default function Teams() {
   const [error, setError] = useState('')
   const [q, setQ] = useState(params.get('q') || '')
   useEffect(() => { api('/hackathons').then(setHacks).catch(() => {}) }, [])
+  const [total, setTotal] = useState(0)
+  const [more, setMore] = useState(false)
+  const PAGE = 20
+  // Abort the previous request when filters change, so a slow old response can't
+  // overwrite a newer one (audit F4).
   useEffect(() => {
-    api('/teams?' + params.toString()).then(setTeams).catch(e => setError(e.message))
+    const ctl = new AbortController()
+    const p = new URLSearchParams(params); p.set('limit', PAGE)
+    api('/teams?' + p.toString(), { signal: ctl.signal, withTotal: true })
+      .then(({ data, total }) => { setTeams(data); setTotal(total); setError('') })
+      .catch(e => { if (e.name !== 'AbortError') setError(e.message) })
+    return () => ctl.abort()
   }, [params])
+  const loadMore = async () => {
+    setMore(true)
+    try {
+      const p = new URLSearchParams(params); p.set('limit', PAGE); p.set('offset', teams.length)
+      const { data, total } = await api('/teams?' + p.toString(), { withTotal: true })
+      setTeams(ts => [...ts, ...data.filter(d => !ts.some(t => t.id === d.id))]); setTotal(total)
+    } catch (e) { setError(e.message) } finally { setMore(false) }
+  }
   const upd = (k, v) => { const p = new URLSearchParams(params); v ? p.set(k, v) : p.delete(k); setParams(p) }
 
   return (
@@ -50,6 +68,11 @@ export default function Teams() {
           </Link>
         ))}
         {!teams.length && <p className="muted">No open teams match. Be the first to post one.</p>}
+        {teams.length < total && (
+          <button className="btn" onClick={loadMore} disabled={more}>
+            {more ? 'Loading…' : `Show more (${total - teams.length} left)`}
+          </button>
+        )}
       </div>
     </div>
   )

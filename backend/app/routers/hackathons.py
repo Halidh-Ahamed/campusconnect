@@ -1,9 +1,10 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..models import Hackathon, Team, User
+from ..pagination import Page
 from ..schemas import HackathonIn, HackathonOut
 from ..security import verified_user
 
@@ -24,9 +25,13 @@ def _out(h: Hackathon, db: Session, counts: dict[int, int] | None = None) -> Hac
 
 
 @router.get("", response_model=list[HackathonOut])
-def list_hackathons(user: User = Depends(verified_user), db: Session = Depends(get_db)):
-    rows = db.scalars(select(Hackathon).where(Hackathon.university_id == user.university_id)
-                      .order_by(Hackathon.start_date.is_(None), Hackathon.start_date)).all()
+def list_hackathons(response: Response = None, page: Page = Depends(), user: User = Depends(verified_user),
+                    db: Session = Depends(get_db)):
+    mine = Hackathon.university_id == user.university_id
+    total = db.scalar(select(func.count()).select_from(Hackathon).where(mine))
+    rows = db.scalars(page.apply(select(Hackathon).where(mine)
+                                 .order_by(Hackathon.start_date.is_(None), Hackathon.start_date, Hackathon.id),
+                                 total, response)).all()
     counts = _team_counts(db, [h.id for h in rows])
     return [_out(h, db, counts) for h in rows]
 

@@ -1,13 +1,14 @@
 from datetime import date
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from sqlalchemy import case, or_, select, update
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from sqlalchemy import case, func, or_, select, update
 from sqlalchemy.orm import Session, selectinload
 
 from .. import ai
 from ..db import get_db
 from ..events import log_event
 from ..limits import CLASSIFY, SUGGESTIONS, limiter, user_or_ip
+from ..pagination import Page
 from ..models import now, Application, Block, Hackathon, Team, TeamMember, User
 from ..schemas import ApplicationOut, ApplyIn, ClassifyIn, MemberOut, PublicUser, TeamIn, TeamOut
 from ..security import verified_user
@@ -86,7 +87,10 @@ def classify(request: Request, body: ClassifyIn, user: User = Depends(verified_u
 @router.get("/teams", response_model=list[TeamOut])
 def list_teams(hackathon_id: int | None = None, skill: str | None = None, q: str | None = None,
                only_open: bool = True, sort: str = Query("match", pattern="^(match|new|deadline)$"),
-               user: User = Depends(verified_user), db: Session = Depends(get_db)):
+               response: Response = None, page: Page = Depends(), user: User = Depends(verified_user),
+               db: Session = Depends(get_db)):
+    """Filtering happens in SQL where it can; the skill filter and "best fit" sort need every
+    candidate team scored, so those run before the page is cut (embeddings are cached)."""
     stmt = (select(Team).options(selectinload(Team.members).selectinload(TeamMember.user))
             .where(Team.university_id == user.university_id))
     if hackathon_id:
@@ -101,15 +105,18 @@ def list_teams(hackathon_id: int | None = None, skill: str | None = None, q: str
     if skill:
         s = ai.norm_skill(skill)
         teams = [t for t in teams if s in {ai.norm_skill(x) for x in t.required_skills}]
-    ctx = _Ctx(db, teams, user)
-    outs = [team_out(db, t, user, ctx=ctx) for t in teams]
     if sort == "match":
+        ctx = _Ctx(db, teams, user)
+        outs = [team_out(db, t, user, ctx=ctx) for t in teams]
         outs.sort(key=lambda o: -(o.match or {"total": -1})["total"])
-    elif sort == "deadline":
-        outs.sort(key=lambda o: o.deadline or date.max)
+        return page.slice(outs, response)
+    if sort == "deadline":
+        teams.sort(key=lambda t: t.deadline or date.max)
     else:
-        outs.sort(key=lambda o: o.created_at, reverse=True)
-    return outs
+        teams.sort(key=lambda t: t.created_at, reverse=True)
+    teams = page.slice(teams, response)          # only score the teams on this page
+    ctx = _Ctx(db, teams, user)
+    return [team_out(db, t, user, ctx=ctx) for t in teams]
 
 
 @router.post("/teams", response_model=TeamOut, status_code=201)
@@ -199,7 +206,8 @@ def apply(tid: int, body: ApplyIn, user: User = Depends(verified_user), db: Sess
 
 
 @router.get("/teams/{tid}/applications", response_model=list[ApplicationOut])
-def team_applications(tid: int, user: User = Depends(verified_user), db: Session = Depends(get_db)):
+def team_applications(tid: int, response: Response = None, page: Page = Depends(),
+                      user: User = Depends(verified_user), db: Session = Depends(get_db)):
     t = get_team(db, tid, user)
     if t.owner_id != user.id:
         raise HTTPException(403, "Only the team owner can see applications")
@@ -210,7 +218,7 @@ def team_applications(tid: int, user: User = Depends(verified_user), db: Session
             for a in apps if a.user_id not in blocked]
     order = {"pending": 0, "accepted": 1, "rejected": 2}
     outs.sort(key=lambda o: (order.get(o.status, 3), -o.score["total"]))
-    return outs
+    return page.slice(outs, response)
 
 
 def _owned_app(aid: int, user: User, db: Session) -> tuple[Application, Team]:
@@ -288,9 +296,12 @@ def withdraw(aid: int, user: User = Depends(verified_user), db: Session = Depend
 
 
 @router.get("/me/applications", response_model=list[ApplicationOut])
-def my_applications(user: User = Depends(verified_user), db: Session = Depends(get_db)):
-    apps = db.scalars(select(Application).options(selectinload(Application.user), selectinload(Application.team))
-                      .where(Application.user_id == user.id).order_by(Application.created_at.desc())).all()
+def my_applications(response: Response = None, page: Page = Depends(), user: User = Depends(verified_user),
+                    db: Session = Depends(get_db)):
+    total = db.scalar(select(func.count()).select_from(Application).where(Application.user_id == user.id))
+    apps = db.scalars(page.apply(select(Application).options(selectinload(Application.user), selectinload(Application.team))
+                                 .where(Application.user_id == user.id)
+                                 .order_by(Application.created_at.desc(), Application.id.desc()), total, response)).all()
     owner_ids = {a.team.owner_id for a in apps if a.status == "accepted"}
     handles = dict(db.execute(select(User.id, User.contact_handle).where(User.id.in_(owner_ids))).all()) \
         if owner_ids else {}
