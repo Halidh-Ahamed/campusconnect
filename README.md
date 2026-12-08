@@ -182,6 +182,18 @@ Log in as `asha@demo.edu` / `password123`, or sign up with any `@demo.edu` email
 
 Tests: `cd backend && pytest -q`
 
+### Database migrations (Alembic)
+
+The schema is versioned in `backend/migrations/versions/`. The API applies pending migrations automatically on startup (free hosts have no shell), and `python -m scripts.seed` does the same. After changing `app/models.py`:
+
+```bash
+cd backend
+alembic revision --autogenerate -m "describe the change"   # review the generated file!
+alembic upgrade head
+```
+
+`tests/test_migrations.py` fails if the models and migrations drift apart.
+
 ## Deploy for free
 
 Neon (Postgres) + Render (API) + Vercel (frontend). Step by step: **[docs/DEPLOY.md](docs/DEPLOY.md)**. `render.yaml` is included.

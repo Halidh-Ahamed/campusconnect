@@ -4,7 +4,8 @@ from datetime import date, timedelta
 from sqlalchemy import select
 
 from app.config import DEFAULT_UNIVERSITY_DOMAIN, DEFAULT_UNIVERSITY_NAME
-from app.db import Base, SessionLocal, engine
+from app.db import SessionLocal
+from app.migrate import upgrade_to_head
 from app.models import Hackathon, Team, TeamMember, University, User
 from app.security import hash_password
 
@@ -20,7 +21,7 @@ PEOPLE = [
 
 
 def main():
-    Base.metadata.create_all(engine)
+    upgrade_to_head()
     with SessionLocal() as db:
         uni = db.scalar(select(University).where(University.email_domain == DEFAULT_UNIVERSITY_DOMAIN))
         if not uni:
