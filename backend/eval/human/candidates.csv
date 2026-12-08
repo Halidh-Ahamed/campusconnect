@@ -1,0 +1,61 @@
+id|bio|skills|interests
+C01|Built a Tamil-English chatbot for my college helpdesk using transformers|NLP;Python;FastAPI|healthcare;nlp
+C02|Frontend person, I care about clean, accessible UIs|React;JavaScript;UI/UX Design|education;web
+C03|Flutter dev, shipped two apps on the Play Store|Flutter;Android;UI/UX Design|mobile;social impact
+C04|Arduino and ESP32 tinkerer, made a weather station for my village|IoT / Embedded;Python|agriculture;iot
+C05|Backend dev, love designing APIs and databases|FastAPI;SQL;Python|fintech;backend
+C06|Image models are my thing: segmentation, detection, a bit of OCR|Computer Vision;Deep Learning;Python|healthcare;computer vision
+C07|Full-stack MERN, built a college events site|React;Node.js;JavaScript;SQL|web;entertainment
+C08|Data analyst intern, pandas and dashboards all day|Data Analysis;SQL;Python|analytics;retail
+C09|CTF player, interested in web security and phishing research|Cybersecurity;JavaScript;Python|cybersecurity
+C10|Solidity dev, wrote smart contracts for a college NFT drop|Blockchain;JavaScript|web3;fintech
+C11|I list everything I've ever touched|Python;JavaScript;React;Node.js;FastAPI;Flutter;Android;SQL;Machine Learning;Deep Learning;NLP;Computer Vision;Blockchain;Cloud / DevOps|everything
+C12|Designer first, Figma prototypes and user research|UI/UX Design;Pitching / Presentation|social impact;education
+C13|Kaggle competitor, tabular ML and time series forecasting|Machine Learning;Python;Data Analysis|climate;data science
+C14|DevOps, Docker and AWS free tier wizard|Cloud / DevOps;Python;SQL|productivity
+C15|Android native with Kotlin, did a fitness tracker app|Android;UI/UX Design|healthcare;mobile
+C16|Debater and pitch person, won 3 business plan contests|Pitching / Presentation|entrepreneurship;fintech
+C17|NLP research assistant, summarisation and classification|NLP;Machine Learning;Python|nlp;research
+C18|First-year, learning Python, very motivated|Python|ai
+C19|Game dev in Unity, made a small AR app for a fest|JavaScript;UI/UX Design|gaming;ar
+C20|Raspberry Pi projects: smart lights, home automation|IoT / Embedded;Python;Cloud / DevOps|iot;music
+C21|Mechanical student who codes Arduino for robotics club|IoT / Embedded|robotics
+C22|Built a crop price predictor for my uncle's farm|Machine Learning;Python;Data Analysis|agriculture
+C23|Mobile + backend: Flutter apps with Node backends|Flutter;Node.js;SQL|mobile;transport
+C24|Accessibility advocate, worked on screen-reader friendly sites|React;UI/UX Design;JavaScript|accessibility;social good
+C25|Medical imaging project with my professor on X-rays|Deep Learning;Computer Vision;Python|healthcare
+C26|Wrote a VS Code extension for my team's lint rules|JavaScript;Node.js;Python|developer tools;productivity
+C27|Security + blockchain, audited a few smart contracts|Blockchain;Cybersecurity|web3;security
+C28|SQL and reporting, did BI for a retail chain internship|SQL;Data Analysis|retail;analytics
+C29|Hackathon regular, React + FastAPI quick prototypes|React;FastAPI;Python|fintech;web
+C30|Writes ML papers summaries on my blog, mostly theory|Machine Learning|ai;research
+C31|Spam detection project for SMS using BERT|NLP;Machine Learning;Python|cybersecurity;nlp
+C32|Embedded C and sensors, built a water quality monitor|IoT / Embedded;Data Analysis|environment;iot
+C33|Android dev with Firebase, built a SOS app for a NGO|Android;Flutter;Cloud / DevOps|social impact;safety
+C34|Recommender systems course project on movies|Machine Learning;Python;SQL|entertainment;ai
+C35|Event photographer and video editor, good at demos|Pitching / Presentation|media;entertainment
+C36|Built a transport dashboard for the city hackathon|Data Analysis;React;Python|transport;smart city
+C37|Node.js backend dev, REST and websockets|Node.js;SQL;JavaScript|backend
+C38|Into UX for health apps, did a usability study at a clinic|UI/UX Design|healthcare
+C39|Chemistry major who wants to learn to code|Pitching / Presentation|education
+C40|OpenCV hobbyist, lane detection and object tracking|Computer Vision;Python|transport;computer vision
+C41|Full-stack and design, Next.js + Figma|React;UI/UX Design;Node.js|productivity;education
+C42|Flutter + TFLite on-device models for plant ID|Flutter;Computer Vision;Deep Learning|agriculture;mobile
+C43|Cloud certified, runs the college's GitHub org|Cloud / DevOps;Python|developer tools
+C44|ML for credit risk in an internship at a fintech|Machine Learning;Python;SQL|fintech;finance
+C45|Smart contract and React dApp builder|Blockchain;React;JavaScript|web3;education
+C46|Speech and language student, works on Indic languages|NLP;Python|education;nlp
+C47|Electronics student, LEDs and audio circuits|IoT / Embedded|music;entertainment
+C48|Data viz nerd, D3 and React charts|React;Data Analysis;JavaScript|analytics;environment
+C49|Security club lead, pentesting and secure auth|Cybersecurity;Python;Node.js|security
+C50|Mobile UX designer for student apps|UI/UX Design;Flutter|mobile;productivity
+C51|Interested in hackathons but no projects yet|JavaScript|web
+C52|Climate data volunteer, rainfall models|Data Analysis;Machine Learning;Python|climate;environment
+C53|Built an Android focus timer used by 2k students|Android;Data Analysis|productivity
+C54|FastAPI + Postgres, built the canteen ordering system|FastAPI;SQL;React|retail;food
+C55|Teaches Python to juniors, building a quiz generator|Python;NLP;FastAPI|education
+C56|Biomedical student, knows dental and clinical workflows|Pitching / Presentation;Data Analysis|healthcare
+C57|Computer vision for sign language as final-year project|Computer Vision;Deep Learning;Python|accessibility;deaf community
+C58|Generalist who likes pitching and product management|Pitching / Presentation;UI/UX Design;Data Analysis|startups
+C59|AWS + Node, built a ride-sharing backend|Node.js;Cloud / DevOps|transport
+C60|Music producer learning Python|Python|music

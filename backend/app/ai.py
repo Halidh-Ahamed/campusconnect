@@ -264,13 +264,24 @@ def interest_hits(interests, team) -> list[str]:
     return hits
 
 
+def _breadth_factor(have: set, matched: list, mode: str) -> float:
+    """cap  - current: scale by BREADTH_CAP / n_skills when a profile lists more than BREADTH_CAP
+    none - no penalty
+    soft - only UNMATCHED skills count toward the cap, so a perfect match isn't penalised
+    The human-judged eval (eval/human) decides which one to keep."""
+    if mode == "none" or not have:
+        return 1.0
+    n = len(have) if mode == "cap" else len(have) - len(matched)
+    return min(1.0, BREADTH_CAP / n) if n > 0 else 1.0
+
+
 @lru_cache(maxsize=4)
 def _calibrator(emb):
     from .calibration import Calibrator
     return Calibrator(emb)
 
 
-def score_candidate(team, user) -> dict:
+def score_candidate(team, user, breadth_mode: str = "cap") -> dict:
     """Transparent fit score (0-100) of `user` for `team`, with its breakdown.
 
     - skill_coverage: share of the team's skill GAP (required minus what members have) the
@@ -284,7 +295,7 @@ def score_candidate(team, user) -> dict:
     have = {norm_skill(s) for s in user.skills or []}
     matched = sorted(need & have)
     missing = sorted(need - have)
-    breadth = min(1.0, BREADTH_CAP / len(have)) if have else 1.0
+    breadth = _breadth_factor(have, matched, breadth_mode)
     skill_cov = (len(matched) / len(need)) * breadth if need else None
 
     emb = embedder()

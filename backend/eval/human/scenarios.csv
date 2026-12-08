@@ -1,0 +1,31 @@
+id|name|description|required_skills|already_has|domain|tech
+S01|MediBot|Chatbot that explains prescriptions to patients in Tamil and English and books follow-up appointments|NLP;Python;React;UI/UX Design|Python|Healthcare|NLP / LLM
+S02|AgriSense|Soil moisture sensors plus a mobile app that tells farmers when to irrigate|IoT / Embedded;Flutter;Data Analysis|Data Analysis|Agriculture|IoT / Hardware
+S03|SplitSmart|Web app for hostel roommates to split bills and settle via UPI|React;FastAPI;SQL|React|Finance / FinTech|Web App
+S04|PotholeWatch|Detect potholes from dashcam video and report them to the municipality on a map|Computer Vision;Deep Learning;React|Python|Mobility / Smart City|Computer Vision
+S05|QuizForge|Generate practice quizzes automatically from lecture slides for any course|NLP;FastAPI;React|NLP|Education|NLP / LLM
+S06|PhishGuard|Browser extension that flags phishing emails and lookalike login pages for students|Cybersecurity;Machine Learning;JavaScript|JavaScript|Cybersecurity|Machine Learning / AI
+S07|LeafDoc|Phone app that identifies crop diseases from a photo of a leaf, works offline|Computer Vision;Flutter;Deep Learning|Flutter|Agriculture|Computer Vision
+S08|CampusCarpool|Match students commuting from the same area to share rides, with live location|Flutter;Node.js;UI/UX Design||Mobility / Smart City|Mobile App
+S09|SignBridge|Translate sign language gestures into captions for deaf students during lectures|Computer Vision;Deep Learning;Python;UI/UX Design|Python|Social Impact / Accessibility|Computer Vision
+S10|ChainCert|Tamper-proof digital certificates for college events that employers can verify|Blockchain;React;Node.js|React|Education|Blockchain / Web3
+S11|WasteSort|Smart bin that sorts plastic, paper and metal using a camera and servo motors|IoT / Embedded;Computer Vision;Python|IoT / Embedded|Environment / Sustainability|IoT / Hardware
+S12|FestAR|AR treasure hunt across campus for the cultural fest|UI/UX Design;JavaScript;Pitching / Presentation|JavaScript|Entertainment / Media|AR / VR
+S13|ShopSense|Sales dashboard for small kirana shops showing best sellers and stock to reorder|Data Analysis;SQL;React|SQL|E-commerce / Retail|Data / Analytics
+S14|MindMate|Mood journal that spots signs of exam burnout and suggests counselling resources|NLP;Flutter;UI/UX Design|UI/UX Design|Healthcare|NLP / LLM
+S15|BusETA|Predict city bus arrival times from past trip data and show them in an app|Machine Learning;Android;Data Analysis|Data Analysis|Mobility / Smart City|Machine Learning / AI
+S16|CodeExplain|VS Code extension that explains compiler errors in simple words|NLP;JavaScript;Python|JavaScript|Productivity / Developer Tools|NLP / LLM
+S17|FloodAlert|Forecast flood risk for low-lying neighbourhoods from rainfall data and send alerts|Machine Learning;Data Analysis;Cloud / DevOps|Machine Learning|Environment / Sustainability|Machine Learning / AI
+S18|LabBook|Booking portal for department lab equipment with waitlists|React;FastAPI;SQL;UI/UX Design||Education|Web App
+S19|FairLend|Credit score for gig workers based on their payment history|Machine Learning;Python;FastAPI|Python|Finance / FinTech|Machine Learning / AI
+S20|SafeWalk|Women safety app that shares live location with trusted contacts on a panic tap|Flutter;Android;Cloud / DevOps|Flutter|Social Impact / Accessibility|Mobile App
+S21|ReviewLens|Summarise hundreds of product reviews into pros and cons|NLP;Python;React|Python;React|E-commerce / Retail|NLP / LLM
+S22|EnergyEye|Dashboard of electricity use per hostel block with waste alerts|IoT / Embedded;Data Analysis;React|React|Environment / Sustainability|Data / Analytics
+S23|BeatSync|Smart lights that sync with music for college events|IoT / Embedded;Python;Pitching / Presentation|Python|Entertainment / Media|IoT / Hardware
+S24|VoteSecure|Secure online voting for student council elections|Blockchain;Cybersecurity;React|Cybersecurity|Education|Blockchain / Web3
+S25|TutorMatch|Marketplace where seniors tutor juniors for a small fee per session|React;Node.js;SQL;Pitching / Presentation|Node.js|Education|Web App
+S26|DentaScan|Detect cavities from intra-oral photos to help rural dental camps|Computer Vision;Deep Learning;FastAPI|Deep Learning|Healthcare|Computer Vision
+S27|FocusFlow|Study timer that blocks distracting apps and shows weekly focus stats|Android;Data Analysis;UI/UX Design|Android|Productivity / Developer Tools|Mobile App
+S28|ScamShield|Classify SMS messages as scam or genuine for elderly parents|NLP;Machine Learning;Android|Machine Learning|Cybersecurity|NLP / LLM
+S29|GreenRoute|Route planner that picks the lowest-emission mix of bus, metro and walking|React;Data Analysis;FastAPI|Data Analysis|Mobility / Smart City|Web App
+S30|AnimeRec|Recommend anime based on what you rated, with a social watchlist|Machine Learning;React;SQL|React|Entertainment / Media|Machine Learning / AI
