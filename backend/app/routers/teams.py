@@ -1,7 +1,7 @@
 from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from sqlalchemy import or_, select
+from sqlalchemy import case, or_, select, update
 from sqlalchemy.orm import Session, selectinload
 
 from .. import ai
@@ -225,16 +225,38 @@ def _owned_app(aid: int, user: User, db: Session) -> tuple[Application, Team]:
     return a, t
 
 
+def _decide(db: Session, a: Application, status: str) -> None:
+    """Move a PENDING application to `status` atomically. If two requests race (two tabs, a
+    double click), only one UPDATE matches `status = 'pending'`; the other changes 0 rows."""
+    res = db.execute(update(Application).where(Application.id == a.id, Application.status == "pending")
+                     .values(status=status, decided_at=now()).execution_options(synchronize_session=False))
+    if res.rowcount != 1:
+        db.rollback()
+        raise HTTPException(409, "Application was already decided")
+
+
+def claim_slot(db: Session, team_id: int) -> bool:
+    """Take one open slot atomically (audit S10). The check and the decrement are ONE statement,
+    so two concurrent accepts can't both see "1 slot left": the database serialises the row
+    update and the loser's WHERE no longer matches. Marks the team full when the last slot goes."""
+    res = db.execute(update(Team).where(Team.id == team_id, Team.slots_open > 0)
+                     .values(slots_open=Team.slots_open - 1,
+                             status=case((Team.slots_open == 1, "full"), else_=Team.status))
+                     .execution_options(synchronize_session=False))
+    return res.rowcount == 1
+
+
 @router.post("/applications/{aid}/accept", response_model=ApplicationOut)
 def accept(aid: int, user: User = Depends(verified_user), db: Session = Depends(get_db)):
     a, t = _owned_app(aid, user, db)
-    if t.slots_open < 1:
-        raise HTTPException(400, "No open slots left")
-    a.status, a.decided_at = "accepted", now()
-    t.members.append(TeamMember(user_id=a.user_id, role="member"))
-    t.slots_open -= 1
-    if t.slots_open == 0:
-        t.status = "full"
+    if not claim_slot(db, t.id):
+        db.rollback()
+        raise HTTPException(409, "No open slots left")
+    _decide(db, a, "accepted")
+    db.add(TeamMember(team_id=t.id, user_id=a.user_id, role="member"))
+    db.flush()
+    db.refresh(a)
+    db.refresh(t)
     score = ai.score_candidate(t, a.user)
     log_event(db, "accept", user.university_id, a.user_id, t.id, application_id=a.id, decided_by=user.id, score=score)
     db.commit()
@@ -244,7 +266,8 @@ def accept(aid: int, user: User = Depends(verified_user), db: Session = Depends(
 @router.post("/applications/{aid}/reject", response_model=ApplicationOut)
 def reject(aid: int, user: User = Depends(verified_user), db: Session = Depends(get_db)):
     a, t = _owned_app(aid, user, db)
-    a.status, a.decided_at = "rejected", now()
+    _decide(db, a, "rejected")
+    db.refresh(a)
     score = ai.score_candidate(t, a.user)
     log_event(db, "reject", user.university_id, a.user_id, t.id, application_id=a.id, decided_by=user.id, score=score)
     db.commit()

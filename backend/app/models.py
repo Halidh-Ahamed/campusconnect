@@ -1,7 +1,7 @@
 """Database models. Every tenant-scoped table carries university_id for multi-university expansion."""
 from datetime import date, datetime, timezone
 
-from sqlalchemy import JSON, Boolean, Date, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import JSON, Boolean, CheckConstraint, Date, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .db import Base
@@ -65,6 +65,9 @@ class Hackathon(Base):
 
 class Team(Base):
     __tablename__ = "teams"
+    # Last line of defence if a future bug slips past the API (audit D5); migration 0004.
+    __table_args__ = (CheckConstraint("slots_open >= 0", name="ck_teams_slots_nonneg"),
+                      CheckConstraint("status IN ('open', 'full', 'closed')", name="ck_teams_status"))
     id: Mapped[int] = mapped_column(primary_key=True)
     university_id: Mapped[int] = mapped_column(ForeignKey("universities.id"), index=True)
     hackathon_id: Mapped[int] = mapped_column(ForeignKey("hackathons.id"), index=True)
@@ -97,7 +100,9 @@ class TeamMember(Base):
 
 class Application(Base):
     __tablename__ = "applications"
-    __table_args__ = (UniqueConstraint("team_id", "user_id"),)
+    __table_args__ = (UniqueConstraint("team_id", "user_id"),
+                      CheckConstraint("status IN ('pending', 'accepted', 'rejected', 'withdrawn')",
+                                      name="ck_applications_status"))
     id: Mapped[int] = mapped_column(primary_key=True)
     university_id: Mapped[int] = mapped_column(ForeignKey("universities.id"), index=True)
     team_id: Mapped[int] = mapped_column(ForeignKey("teams.id"), index=True)
