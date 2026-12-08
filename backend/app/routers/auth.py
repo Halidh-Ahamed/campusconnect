@@ -1,10 +1,8 @@
-import logging
-
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..config import settings
+from ..email import send_verification
 from ..db import get_db
 from ..events import log_event
 from ..models import University, User
@@ -12,11 +10,10 @@ from ..schemas import LoginIn, RegisterIn, TokenOut, VerifyIn
 from ..security import create_token, hash_password, new_code, verify_password
 
 router = APIRouter(prefix="/auth", tags=["auth"])
-log = logging.getLogger("campusconnect.auth")
 
 
 @router.post("/register")
-def register(body: RegisterIn, db: Session = Depends(get_db)):
+def register(body: RegisterIn, tasks: BackgroundTasks, db: Session = Depends(get_db)):
     email = body.email.lower()
     domain = email.split("@", 1)[1]
     uni = db.scalar(select(University).where(University.email_domain == domain))
@@ -31,12 +28,8 @@ def register(body: RegisterIn, db: Session = Depends(get_db)):
     db.flush()
     log_event(db, "register", uni.id, user.id)
     db.commit()
-    # Zero-cost "email": print the code. Swap in a free SMTP provider later (see README).
-    log.warning("Verification code for %s: %s", email, code)
-    out = {"message": "Registered. Enter the 6-digit code sent to your university email."}
-    if settings.email_backend == "console" and not settings.is_production:
-        out["dev_code"] = code
-    return out
+    tasks.add_task(send_verification, email, code)  # sent after the response; slow SMTP doesn't block
+    return {"message": "Registered. Enter the 6-digit code sent to your university email."}
 
 
 @router.post("/verify", response_model=TokenOut)

@@ -178,7 +178,7 @@ npm install
 npm run dev                             # app on http://localhost:5173
 ```
 
-Log in as `asha@demo.edu` / `password123`, or sign up with any `@demo.edu` email (in dev mode the code is shown on screen). To use your real university, set `UNIVERSITY_NAME` and `UNIVERSITY_DOMAIN` before the first start (see `backend/.env.example`).
+Log in as `asha@demo.edu` / `password123`, or sign up with any `@demo.edu` email (locally the verification code is printed in the API terminal; in production it's emailed via SMTP). To use your real university, set `UNIVERSITY_NAME` and `UNIVERSITY_DOMAIN` before the first start (see `backend/.env.example`).
 
 Tests: `cd backend && pytest -q`
 

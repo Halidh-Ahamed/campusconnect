@@ -26,3 +26,14 @@ def client():
     with TestClient(app) as c:  # startup runs Alembic migrations
         yield c
     fresh_db()
+
+
+def last_code(email: str) -> str:
+    """The most recent verification code 'emailed' (console backend) to `email`."""
+    import re
+
+    from app import email as mail
+    for msg in reversed(mail.sent):
+        if msg["To"] == email:
+            return re.search(r"\b(\d{6})\b", msg.get_content()).group(1)
+    raise AssertionError(f"no email sent to {email}")

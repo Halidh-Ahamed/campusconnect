@@ -18,8 +18,8 @@ export default function Auth() {
     try {
       if (mode === 'register') {
         const r = await api('/auth/register', { method: 'POST', body: { email: form.email, password: form.password, name: form.name } })
-        setInfo(r.dev_code ? `Dev mode: your code is ${r.dev_code} (in production this is emailed).` : r.message)
-        setForm({ ...form, code: r.dev_code || '' }); setMode('verify')
+        setInfo(r.message + (import.meta.env.DEV ? ' (Local dev: the code is printed in the API terminal.)' : ''))
+        setForm({ ...form, code: '' }); setMode('verify')
       } else if (mode === 'verify') {
         const r = await api('/auth/verify', { method: 'POST', body: { email: form.email, code: form.code } })
         await login(r.access_token)

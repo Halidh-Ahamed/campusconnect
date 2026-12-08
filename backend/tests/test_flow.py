@@ -1,10 +1,12 @@
 """End-to-end API flow tests (fixtures in conftest.py)."""
+from conftest import last_code
 
 
 def signup(c, name, skills, interests=(), contact=None):
     r = c.post("/api/auth/register", json={"email": f"{name}@demo.edu", "password": "password123", "name": name})
     assert r.status_code == 200, r.text
-    tok = c.post("/api/auth/verify", json={"email": f"{name}@demo.edu", "code": r.json()["dev_code"]}).json()["access_token"]
+    assert "dev_code" not in r.json() and "code" not in r.json()  # never returned by the API
+    tok = c.post("/api/auth/verify", json={"email": f"{name}@demo.edu", "code": last_code(f"{name}@demo.edu")}).json()["access_token"]
     h = {"Authorization": f"Bearer {tok}"}
     c.put("/api/me", headers=h, json={"skills": list(skills), "interests": list(interests),
                                       "contact_handle": contact or f"@{name}", "bio": f"{name} bio"})
