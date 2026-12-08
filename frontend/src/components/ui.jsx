@@ -42,8 +42,8 @@ export function ScoreBadge({ match }) {
 export function ScoreBreakdown({ score }) {
   if (!score) return null
   const c = score.components, w = score.weights
-  const row = (label, k) => (
-    <div className="bar-row" key={k}>
+  const row = (label, k, hint) => k in c && (
+    <div className="bar-row" key={k} title={hint}>
       <span>{label} <small>(×{w[k]})</small></span>
       <div className="bar"><div style={{ width: `${Math.round(c[k] * 100)}%` }} /></div>
       <span>{Math.round(c[k] * 100)}%</span>
@@ -51,10 +51,12 @@ export function ScoreBreakdown({ score }) {
   )
   return (
     <div className="breakdown">
-      {row('Skill coverage', 'skill_coverage')}
-      {row('Profile ↔ idea similarity', 'semantic_similarity')}
-      {row('Interest overlap', 'interest_overlap')}
+      {row('Covers the team\'s missing skills', 'skill_coverage', 'Share of the skills the team still lacks that this profile lists')}
+      {row('Idea similarity (vs typical pairs)', 'semantic_similarity', 'More similar than this % of typical profile/team pairs')}
+      {row('Shared interests', 'interest_overlap', 'Interests that match the team\'s domain or text')}
       {score.missing_skills?.length > 0 && <small>Missing: {score.missing_skills.join(', ')}</small>}
+      {score.matched_interests?.length > 0 && <small>Shared interests: {score.matched_interests.join(', ')}</small>}
+      {score.notes?.map(n => <small key={n} className="muted">{n}</small>)}
     </div>
   )
 }

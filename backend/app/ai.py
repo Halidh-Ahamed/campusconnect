@@ -174,8 +174,7 @@ def classify_idea(text: str) -> dict:
     # Keep skills clearly related to the text (relative threshold to the best match), max 6.
     best = float(skill_sims[idx[0]]) or 1e-9
     hits = [s_labels[i] for i in idx[:4] if skill_sims[i] >= 0.6 * best and skill_sims[i] > 0]
-    skills = list(dict.fromkeys(CATEGORY_SKILLS.get(techs[0]["label"], []) + hits))[:5]
-    skills.append("UI/UX Design") if "UI/UX Design" not in skills else None  # nearly every team needs one
+    skills = list(dict.fromkeys(CATEGORY_SKILLS.get(techs[0]["label"], []) + hits))[:6]
     # Low confidence when the text barely matches any label, or the top two are nearly tied.
     confident = domains[0]["score"] > 0.05 and domains[0]["score"] - domains[1]["score"] > 0.01
     return {
@@ -205,45 +204,102 @@ def _team_has(team, exclude_user_id=None) -> set[str]:
     return set().union(*[{norm_skill(s) for s in u.skills or []} for u in members]) if members else set()
 
 
+# Interest phrases -> the domain / tech tags they refer to. Matching is whole-word only,
+# so interest "ai" no longer matches "ret-ai-l" (audit A2).
+INTEREST_TAGS = {
+    "healthcare": "Healthcare", "health": "Healthcare", "medical": "Healthcare", "medtech": "Healthcare",
+    "education": "Education", "edtech": "Education",
+    "finance": "Finance / FinTech", "fintech": "Finance / FinTech",
+    "agriculture": "Agriculture", "agritech": "Agriculture", "farming": "Agriculture",
+    "environment": "Environment / Sustainability", "sustainability": "Environment / Sustainability",
+    "climate": "Environment / Sustainability", "social impact": "Social Impact / Accessibility",
+    "accessibility": "Social Impact / Accessibility", "social good": "Social Impact / Accessibility",
+    "mobility": "Mobility / Smart City", "smart city": "Mobility / Smart City", "transport": "Mobility / Smart City",
+    "ecommerce": "E-commerce / Retail", "e-commerce": "E-commerce / Retail", "retail": "E-commerce / Retail",
+    "cybersecurity": "Cybersecurity", "security": "Cybersecurity",
+    "productivity": "Productivity / Developer Tools", "developer tools": "Productivity / Developer Tools",
+    "devtools": "Productivity / Developer Tools", "entertainment": "Entertainment / Media",
+    "gaming": "Entertainment / Media", "games": "Entertainment / Media", "media": "Entertainment / Media",
+    "ai": "Machine Learning / AI", "ml": "Machine Learning / AI", "machine learning": "Machine Learning / AI",
+    "nlp": "NLP / LLM", "llm": "NLP / LLM", "computer vision": "Computer Vision", "cv": "Computer Vision",
+    "web": "Web App", "mobile": "Mobile App", "iot": "IoT / Hardware", "hardware": "IoT / Hardware",
+    "data": "Data / Analytics", "analytics": "Data / Analytics", "data science": "Data / Analytics",
+    "blockchain": "Blockchain / Web3", "web3": "Blockchain / Web3", "ar": "AR / VR", "vr": "AR / VR",
+}
+
+
+def _words(text: str) -> str:
+    return " " + " ".join(re.findall(r"[a-z0-9+#]+", text.lower())) + " "
+
+
+def interest_hits(interests, team) -> list[str]:
+    """Interests that genuinely apply to the team: tag match via INTEREST_TAGS, or the
+    interest appears as a whole word/phrase in the team's text."""
+    tags = {t for t in (team.domain, team.tech_category) if t}
+    text = _words(_team_text(team))
+    hits = []
+    for raw in interests or []:
+        i = raw.strip().lower()
+        if not i:
+            continue
+        if INTEREST_TAGS.get(i) in tags or i in {t.lower() for t in tags} or _words(i) in text:
+            hits.append(raw.strip())
+    return hits
+
+
+@lru_cache(maxsize=4)
+def _calibrator(emb):
+    from .calibration import Calibrator
+    return Calibrator(emb)
+
+
 def score_candidate(team, user) -> dict:
     """Transparent fit score (0-100) of `user` for `team`, with its breakdown.
 
-    Skill coverage is measured against the skills the team still LACKS (its skill gap);
-    if current members already cover everything, against all required skills.
+    - skill_coverage: share of the team's skill GAP (required minus what members have) the
+      candidate covers; scaled by the breadth factor for very long skill lists.
+    - semantic_similarity: percentile of the profile/team cosine against typical pairs.
+    - interest_overlap: interests that apply to the team (whole-word / tag match), capped at 2.
+    If the team listed no skills, skill coverage is left out and the other weights re-normalised.
     """
     required = {norm_skill(s) for s in team.required_skills or []}
     need = (required - _team_has(team, exclude_user_id=user.id)) or required
     have = {norm_skill(s) for s in user.skills or []}
     matched = sorted(need & have)
     missing = sorted(need - have)
-    skill_cov = len(matched) / len(need) if need else 0.5
     breadth = min(1.0, BREADTH_CAP / len(have)) if have else 1.0
-    skill_cov *= breadth
+    skill_cov = (len(matched) / len(need)) * breadth if need else None
 
-    a, b = embedder().encode([_profile_text(user), _team_text(team)])
-    sem = max(0.0, float(a @ b))
-    # MiniLM cosine for related texts is typically ~0.2-0.7; rescale so it uses the 0-1 range.
-    sem_scaled = min(1.0, sem / 0.6) if not embedder().method.startswith("tfidf") else min(1.0, sem / 0.4)
+    emb = embedder()
+    a, b = emb.encode([_profile_text(user), _team_text(team)])
+    cos = float(a @ b)
+    sem = _calibrator(emb).percentile(cos)
 
-    interests = {i.strip().lower() for i in user.interests or []}
-    team_words = set(re.findall(r"[a-z0-9/+.#-]+", _team_text(team).lower()))
-    tags = {t.lower() for t in [team.domain, team.tech_category] if t}
-    hits = sum(1 for i in interests if i in team_words or any(i in t for t in tags))
-    interest = min(1.0, hits / 2) if interests else 0.0
+    hits = interest_hits(user.interests, team)
+    interest = min(1.0, len(hits) / 2) if user.interests else 0.0
 
-    total = W_SKILL * skill_cov + W_SEMANTIC * sem_scaled + W_INTEREST * interest
+    weights = {"skill_coverage": W_SKILL, "semantic_similarity": W_SEMANTIC, "interest_overlap": W_INTEREST}
+    comps = {"skill_coverage": skill_cov, "semantic_similarity": sem, "interest_overlap": interest}
+    notes = []
+    if skill_cov is None:
+        del weights["skill_coverage"], comps["skill_coverage"]
+        z = sum(weights.values())
+        weights = {k: round(v / z, 3) for k, v in weights.items()}
+        notes.append("This team listed no required skills, so the score uses similarity and interests only.")
+    if breadth < 1:
+        notes.append(f"Skill coverage scaled by {breadth:.2f} because the profile lists {len(have)} skills.")
+    total = sum(weights[k] * comps[k] for k in comps)
     return {
         "total": round(100 * total),
-        "components": {
-            "skill_coverage": round(skill_cov, 3),
-            "semantic_similarity": round(sem_scaled, 3),
-            "interest_overlap": round(interest, 3),
-        },
+        "components": {k: round(v, 3) for k, v in comps.items()},
+        "weights": weights,
         "breadth_factor": round(breadth, 3),
-        "weights": {"skill_coverage": W_SKILL, "semantic_similarity": W_SEMANTIC, "interest_overlap": W_INTEREST},
+        "raw_cosine": round(cos, 3),
         "matched_skills": matched,
         "missing_skills": missing,
-        "method": embedder().method,
+        "matched_interests": hits,
+        "notes": notes,
+        "method": emb.method,
     }
 
 
