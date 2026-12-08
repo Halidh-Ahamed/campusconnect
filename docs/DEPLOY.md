@@ -18,7 +18,7 @@ Create a project (region near India if offered) and copy the connection string. 
 
 ## 3. API: Render
 1. New → **Blueprint** → pick the repo. Render reads `render.yaml`.
-2. Fill the prompted values: `DATABASE_URL`, `UNIVERSITY_NAME`, `UNIVERSITY_DOMAIN`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM`, and `CORS_ORIGINS` (put your Vercel URL after step 4, then redeploy).
+2. Fill the prompted values: `DATABASE_URL`, `UNIVERSITY_NAME`, `UNIVERSITY_DOMAIN`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM`, `ADMIN_EMAILS` (your own university email, so you can moderate), optionally `GITHUB_TOKEN`, and `CORS_ORIGINS` (put your Vercel URL after step 4, then redeploy).
 3. Check `https://<your-api>.onrender.com/api/health` → `"status":"ok"` and `"ai": {"backend": "minishlab/potion-base-8M", "degraded": false}`. If `degraded` is true, the reason says why the model didn't load (the app still works on the TF-IDF fallback). `/docs` is intentionally off in production.
 
 Free web services sleep after ~15 min idle (~1 min to wake) and have **no shell**. There is no demo seeding in production: the seed script refuses to run there, by design. For demos with fake data, run locally.

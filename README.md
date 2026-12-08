@@ -17,11 +17,14 @@ Portfolio project by a 2nd-year AI & DS student. React + FastAPI + PostgreSQL/SQ
 ## Features
 
 - **University-email sign-up** with a 6-digit code (only allowed email domains can join)
-- **Profiles**: skills, interests, bio, optional GitHub username (top languages and repos via the free public GitHub API)
+- **Profiles**: skills, interests, bio, optional GitHub username (top languages and repos, fetched by the server and cached so a campus doesn't hit GitHub's 60/hour limit)
 - **Hackathons**: list and add upcoming events
-- **Teams**: idea, required skills, open slots, apply-by date. Browse, filter, search, sort by fit
+- **Teams**: idea, required skills, open slots, apply-by date. Browse, filter, search, sort by fit, paginated
+- **Complete your team**: owners see a small set of people who together cover the missing skills (greedy set cover)
 - **Apply / accept / decline / withdraw**. No in-app chat: contact handles are revealed only to accepted members
 - **Report & block**: blocked users don't see each other's teams or applications
+- **Campus moderation**: moderators (`ADMIN_EMAILS`) review reports and can hide a team or suspend a user, reversibly
+- **Delete my account**: personal data erased; teams and history stay consistent
 - **Multi-university ready**: every tenant table carries `university_id`
 - **Interaction log**: every view/apply/accept/reject is stored with the score at that time. This is the future training set for a learned recommender
 
@@ -184,7 +187,16 @@ npm run dev                             # app on http://localhost:5173
 
 Log in as `asha@demo.edu` / `password123`, or sign up with any `@demo.edu` email (locally the verification code is printed in the API terminal; in production it's emailed via SMTP). To use your real university, set `UNIVERSITY_NAME` and `UNIVERSITY_DOMAIN` before the first start (see `backend/.env.example`).
 
-Tests: `cd backend && pytest -q` (SQLite). Same suite on Postgres: `TEST_DATABASE_URL=postgresql://user:pass@localhost/cc_test pytest -q` (the database is wiped). GitHub Actions runs both, plus the frontend lint and build, on every push (`.github/workflows/ci.yml`).
+### Tests
+
+| Suite | Command | What it covers |
+|---|---|---|
+| Backend (96 tests, 95% line coverage) | `cd backend && pytest -q --cov=app` | API flows, auth and lock-out, tenant isolation on every id route, accept race, query counts, pagination, moderation, account deletion, scoring maths |
+| Same suite on Postgres | `TEST_DATABASE_URL=postgresql://user:pass@localhost/cc_test pytest -q` | Production database behaviour (the database is wiped) |
+| Frontend unit (Vitest) | `cd frontend && npm test` | API client (401 logout, totals, errors), score display, keyboard skill input, report form |
+| End-to-end (Playwright) | `cd frontend && npx playwright install chromium && npm run test:e2e` | Real backend + UI: apply, accept, contacts revealed; report, moderator hides team |
+
+GitHub Actions runs all of them on every push (`.github/workflows/ci.yml`): backend on SQLite and Postgres, frontend lint + unit tests + build, then the end-to-end job.
 
 ### Database migrations (Alembic)
 
@@ -218,8 +230,9 @@ backend/
   eval/           ideas.csv (230 labelled), classifier_eval.py, matching_eval.py, run_all.py,
                   embedding_benchmark.py, complete_team_eval.py, human/ (human-judged eval kit)
   scripts/        seed, export_events
-  tests/          end-to-end API tests
-frontend/src/     React pages + components
+  tests/          API, isolation, concurrency, moderation tests
+frontend/src/     React pages + components (+ *.test.jsx)
+frontend/e2e/     Playwright end-to-end tests
 docs/             screenshots, demo, results, DEPLOY, STUDENT_TESTING, LABELLING
 render.yaml       Render blueprint
 ```
@@ -228,4 +241,5 @@ render.yaml       Render blueprint
 
 - Learning-to-rank on the `events` log once there's real data, compared against this weighted baseline
 - Verified skills from GitHub languages; NLP skill extraction from bios
-- Admin view for reports; email notifications; Alembic migrations
+- Email notifications for applications and decisions
+- Decide the breadth penalty from the human-labelled pairs (`backend/eval/human`)
