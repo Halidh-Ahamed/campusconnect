@@ -96,6 +96,70 @@
         }
       ]
     },
+    "zeroshot-minilm": {
+      "top1": 0.7714285714285715,
+      "top3": 0.9571428571428572,
+      "macro_f1": 0.7724727185746676,
+      "confusions": [
+        {
+          "gold": "Healthcare",
+          "pred": "Social Impact / Accessibility",
+          "n": 4
+        },
+        {
+          "gold": "Cybersecurity",
+          "pred": "Education",
+          "n": 2
+        },
+        {
+          "gold": "Environment / Sustainability",
+          "pred": "Mobility / Smart City",
+          "n": 2
+        },
+        {
+          "gold": "Social Impact / Accessibility",
+          "pred": "Mobility / Smart City",
+          "n": 2
+        },
+        {
+          "gold": "Agriculture",
+          "pred": "Environment / Sustainability",
+          "n": 1
+        }
+      ]
+    },
+    "logreg-minilm": {
+      "top1": 0.6071428571428571,
+      "top3": 0.8857142857142857,
+      "macro_f1": 0.6090243456360397,
+      "confusions": [
+        {
+          "gold": "Cybersecurity",
+          "pred": "Education",
+          "n": 4
+        },
+        {
+          "gold": "E-commerce / Retail",
+          "pred": "Environment / Sustainability",
+          "n": 4
+        },
+        {
+          "gold": "Social Impact / Accessibility",
+          "pred": "Healthcare",
+          "n": 3
+        },
+        {
+          "gold": "Social Impact / Accessibility",
+          "pred": "Agriculture",
+          "n": 3
+        },
+        {
+          "gold": "Cybersecurity",
+          "pred": "Finance / FinTech",
+          "n": 2
+        }
+      ]
+    },
     "_n_classes": 11
   },
   "tech": {
@@ -133,7 +197,7 @@
     },
     "zeroshot-tfidf": {
       "top1": 0.6714285714285714,
-      "top3": 0.8214285714285714,
+      "top3": 0.8142857142857143,
       "macro_f1": 0.6860708450426932,
       "confusions": [
         {
@@ -195,13 +259,75 @@
         }
       ]
     },
+    "zeroshot-minilm": {
+      "top1": 0.7214285714285714,
+      "top3": 0.8714285714285714,
+      "macro_f1": 0.7294671611991073,
+      "confusions": [
+        {
+          "gold": "Machine Learning / AI",
+          "pred": "Web App",
+          "n": 4
+        },
+        {
+          "gold": "Mobile App",
+          "pred": "Web App",
+          "n": 3
+        },
+        {
+          "gold": "IoT / Hardware",
+          "pred": "Mobile App",
+          "n": 3
+        },
+        {
+          "gold": "Machine Learning / AI",
+          "pred": "Data / Analytics",
+          "n": 2
+        },
+        {
+          "gold": "Machine Learning / AI",
+          "pred": "Computer Vision",
+          "n": 2
+        }
+      ]
+    },
+    "logreg-minilm": {
+      "top1": 0.5357142857142857,
+      "top3": 0.8642857142857143,
+      "macro_f1": 0.5277424629191141,
+      "confusions": [
+        {
+          "gold": "Mobile App",
+          "pred": "Web App",
+          "n": 8
+        },
+        {
+          "gold": "Machine Learning / AI",
+          "pred": "Web App",
+          "n": 5
+        },
+        {
+          "gold": "Blockchain / Web3",
+          "pred": "Web App",
+          "n": 5
+        },
+        {
+          "gold": "NLP / LLM",
+          "pred": "Web App",
+          "n": 5
+        },
+        {
+          "gold": "Computer Vision",
+          "pred": "IoT / Hardware",
+          "n": 3
+        }
+      ]
+    },
     "_n_classes": 9
   },
   "_meta": {
     "n_dev": 90,
     "n_test": 140,
-    "notes": [
-      "MiniLM unavailable here (ProxyError); MiniLM rows skipped."
-    ]
+    "notes": []
   }
 }
