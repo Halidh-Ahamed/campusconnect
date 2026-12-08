@@ -28,6 +28,7 @@ export default function TeamDetail() {
   const [t, setT] = useState(null)
   const [apps, setApps] = useState([])
   const [sugg, setSugg] = useState([])
+  const [complete, setComplete] = useState(null)
   const [msg, setMsg] = useState('')
   const [error, setError] = useState('')
 
@@ -37,6 +38,7 @@ export default function TeamDetail() {
       if (team.my_status === 'owner') {
         setApps(await api(`/teams/${id}/applications`))
         setSugg(await api(`/teams/${id}/suggestions?limit=5`))
+        setComplete(await api(`/teams/${id}/suggestions?mode=complete`))
       }
     } catch (e) { setError(e.message) }
   }, [id])
@@ -103,6 +105,25 @@ export default function TeamDetail() {
               ) : <span className={`status ${a.status}`}>{a.status}{a.contact_handle && ` · 📇 ${a.contact_handle}`}</span>}
             </Candidate>
           ))}
+        </div>
+      )}
+      {isOwner && complete && complete.picks.length > 0 && (
+        <div className="card wide">
+          <h3>Complete your team <span className="muted small">people who together cover your skill gap</span></h3>
+          {complete.picks.map(p => (
+            <div key={p.user.id} className="row">
+              <b>{p.user.name}</b>
+              <span className="muted small">fills</span>
+              <span className="chips">{p.covers.map(s => <span key={s} className="chip ok">{s}</span>)}</span>
+              <span className="muted small">fit {p.score.total}</span>
+            </div>
+          ))}
+          <p className="muted small">
+            {complete.still_missing.length
+              ? <>Still missing: {complete.still_missing.join(', ')}</>
+              : 'Together they cover every skill your team still needs.'}
+            {' '}Picked greedily: whoever covers the most of what's left, one at a time.
+          </p>
         </div>
       )}
       {isOwner && sugg.length > 0 && (

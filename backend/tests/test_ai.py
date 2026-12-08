@@ -82,3 +82,36 @@ def test_related_profile_scores_higher_similarity_than_unrelated():
 def test_ui_ux_not_forced_into_suggestions():
     r = ai.classify_idea("Network intrusion detection model for the college server logs")
     assert "UI/UX Design" not in r["suggested_skills"]
+
+
+# --- complete your team (D3) --------------------------------------------------------------
+def _gap_team(slots=2, members=()):
+    t = team(required=("Python", "React", "UI/UX Design", "Machine Learning", "SQL"), members=members)
+    t.slots_open = slots
+    return t
+
+
+def test_complete_team_picks_c_then_b():
+    a = user(1, ["Python"])
+    b = user(2, ["React", "UI/UX Design"])
+    c = user(3, ["Machine Learning", "SQL", "Python"])
+    r = ai.complete_team(_gap_team(), [a, b, c])
+    assert [p["user"].id for p in r["picks"]] == [3, 2]
+    assert r["still_missing"] == [] and r["coverage"] == 1.0
+    assert r["picks"][1]["covers"] == ["React", "UI/UX Design"]
+
+
+def test_complete_team_respects_slots_and_existing_members():
+    owner = user(9, ["Python", "SQL"])
+    a = user(1, ["React"])
+    b = user(2, ["Machine Learning"])
+    c = user(3, ["UI/UX Design"])
+    r = ai.complete_team(_gap_team(slots=1, members=[owner]), [a, b, c])
+    assert len(r["picks"]) == 1
+    assert set(r["gap"]) == {"React", "UI/UX Design", "Machine Learning"}   # owner's skills aren't a gap
+    assert len(r["still_missing"]) == 2
+
+
+def test_complete_team_skips_people_who_add_nothing():
+    r = ai.complete_team(_gap_team(slots=3), [user(1, ["Flutter"]), user(2, ["React"])])
+    assert [p["user"].id for p in r["picks"]] == [2]

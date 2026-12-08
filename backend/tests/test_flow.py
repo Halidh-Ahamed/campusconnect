@@ -82,3 +82,29 @@ def test_unverified_blocked(client):
     with SessionLocal() as db:
         uid = db.query(User).filter(User.email == "nv@demo.edu").one().id
     assert client.get("/api/teams", headers={"Authorization": f"Bearer {create_token(uid)}"}).status_code == 403
+
+
+def test_complete_your_team_mode(client):
+    c = client
+    owner = signup(c, "cto", ["Go"])
+    signup(c, "cand_a", ["Python"])
+    b = signup(c, "cand_b", ["React", "UI/UX Design"])
+    signup(c, "cand_c", ["Machine Learning", "SQL", "Python"])
+    blocked = signup(c, "cand_d", ["React", "UI/UX Design", "Machine Learning", "SQL"])
+    hk = c.post("/api/hackathons", headers=owner, json={"name": "Hack2"}).json()
+    team = c.post("/api/teams", headers=owner, json={
+        "hackathon_id": hk["id"], "name": "Gap", "description": "Campus app",
+        "required_skills": ["Python", "React", "UI/UX Design", "Machine Learning", "SQL"], "slots_open": 2}).json()
+    d_id = c.get("/api/me", headers=blocked).json()["id"]
+    c.post(f"/api/blocks/{d_id}", headers=owner)
+
+    url = f"/api/teams/{team['id']}/suggestions?mode=complete"
+    r = c.get(url, headers=owner).json()
+    names = [p["user"]["name"] for p in r["picks"]]
+    # C covers 3 of the 5-skill gap, then someone with React + UI/UX closes it. Blocked D
+    # (who alone covers 4) is never suggested.
+    assert names[0] == "cand_c" and len(names) == 2 and "cand_d" not in names
+    assert r["still_missing"] == [] and r["coverage"] == 1.0
+    assert all("contact_handle" not in p["user"] for p in r["picks"])
+    assert c.get(url, headers=b).status_code == 403  # owner only
+    assert c.get(f"/api/teams/{team['id']}/suggestions?mode=bogus", headers=owner).status_code == 422

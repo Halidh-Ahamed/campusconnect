@@ -159,6 +159,10 @@ A 'skill stuffer' listing 15 of the 19 known skills (no interests) scores higher
 - **Bias found and reduced:** without a breadth penalty, a profile that lists 15 of the 19 known skills outranked 76% of candidates. Scaling skill coverage by `8/n_skills` above 8 skills cut that to 61% with no NDCG loss. Trade-off: genuine generalists with many unrelated skills lose a few points. Verified skills (e.g. from GitHub languages) would be a better long-term fix.
 - **230 ideas written by one person** is small and may share that person's phrasing. Treat the numbers as a sanity check, not a benchmark.
 
+### Human-judged eval and "Complete your team"
+- **Human eval kit** ([eval/human](backend/eval/human)): 30 realistic team scenarios × 10 candidates = 300 pairs, scores hidden. 2–3 people grade each pair 0–3 using [GUIDELINES.md](backend/eval/human/GUIDELINES.md). `python -m eval.human.score_human_eval` reports agreement (quadratic-weighted Cohen's κ) and NDCG@5 / P@5 of each ranker against the mean human grade. This decides the breadth penalty (cap / none / soft), so it isn't tuned on synthetic data again.
+- **Complete your team**: owners also see a small *set* of people who together cover the skill gap (greedy set cover: pick whoever covers the most of what's still missing, repeat). On the hand-written scenarios, a pair chosen this way covers **100%** of the gap versus **83%** for the top-2 individual matches, and it never did worse ([results](docs/results/complete_team.md)). It knows nothing about personality or availability; it's a shortlist.
+
 ## Run it locally (macOS)
 
 Needs Python 3.11+ and Node 18+ (`brew install python node`).
@@ -211,7 +215,8 @@ Test script, metrics to record and a ready-to-copy feedback form: **[docs/STUDEN
 ```
 backend/
   app/            FastAPI app: models, schemas, routers, ai.py (classifier + fit score)
-  eval/           ideas.csv (230 labelled), classifier_eval.py, matching_eval.py, run_all.py
+  eval/           ideas.csv (230 labelled), classifier_eval.py, matching_eval.py, run_all.py,
+                  embedding_benchmark.py, complete_team_eval.py, human/ (human-judged eval kit)
   scripts/        seed, export_events
   tests/          end-to-end API tests
 frontend/src/     React pages + components

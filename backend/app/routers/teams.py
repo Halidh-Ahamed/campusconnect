@@ -264,15 +264,22 @@ def my_applications(user: User = Depends(verified_user), db: Session = Depends(g
 # ---------------------------------------------------------------- suggestions
 @router.get("/teams/{tid}/suggestions")
 @limiter.limit(SUGGESTIONS, key_func=user_or_ip)
-def suggestions(request: Request, tid: int, limit: int = Query(10, le=50), user: User = Depends(verified_user),
+def suggestions(request: Request, tid: int, limit: int = Query(10, le=50),
+                mode: str = Query("rank", pattern="^(rank|complete)$"), user: User = Depends(verified_user),
                 db: Session = Depends(get_db)):
-    """Owner-only: students at the same university ranked by fit (contacts NOT revealed)."""
+    """Owner-only: students at the same university ranked by fit (contacts NOT revealed).
+    mode=complete returns a small SET of people who together cover the team's skill gap."""
     t = get_team(db, tid, user)
     if t.owner_id != user.id:
         raise HTTPException(403, "Only the team owner can see suggestions")
     applied = set(db.scalars(select(Application.user_id).where(Application.team_id == tid)))
     exclude = {m.user_id for m in t.members} | blocked_ids(db, user.id) | applied
     users = db.scalars(select(User).where(User.university_id == user.university_id, User.is_verified.is_(True))).all()
+    if mode == "complete":
+        pool = [u for u in users if u.id not in exclude and u.skills]
+        res = ai.complete_team(t, pool)
+        res["picks"] = [{**p, "user": PublicUser.model_validate(p["user"]).model_dump()} for p in res["picks"]]
+        return res
     ranked = sorted(({"user": PublicUser.model_validate(u).model_dump(), "score": ai.score_candidate(t, u)}
                      for u in users if u.id not in exclude and u.skills), key=lambda r: -r["score"]["total"])
     return ranked[:limit]

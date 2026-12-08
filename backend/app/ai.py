@@ -336,3 +336,41 @@ def skill_gap(team, member_users) -> dict:
     have = set().union(*[{norm_skill(s) for s in u.skills or []} for u in member_users]) if member_users else set()
     req = team.required_skills or []
     return {"covered": [s for s in req if norm_skill(s) in have], "missing": [s for s in req if norm_skill(s) not in have]}
+
+
+# ---------------------------------------------------------------- complete your team (D3)
+def complete_team(team, users, slots: int | None = None, breadth_mode: str = "cap") -> dict:
+    """Greedy set cover over the team's skill gap.
+
+    Repeatedly pick the candidate who covers the most of the REMAINING gap (gain scaled by
+    the same breadth factor as the fit score, so a 14-skill list doesn't win by default;
+    ties broken by the normal fit score) until the gap is closed, the slots run out, or nobody adds anything.
+    Greedy is the standard (1 - 1/e) approximation to max coverage and is easy to explain.
+    It knows nothing about personality or availability; it is a shortlist, not a decision.
+    `users` must already exclude members, blocked users and applicants.
+    """
+    slots = max(0, team.slots_open if slots is None else slots)
+    required = {norm_skill(s): s for s in team.required_skills or []}
+    gap = set(required) - _team_has(team)
+    start_gap = set(gap)
+    pool = []
+    for u in users:
+        have = {norm_skill(s) for s in u.skills or []}
+        if have & gap:
+            pool.append((u, have, score_candidate(team, u, breadth_mode)))
+    picks = []
+    while gap and len(picks) < slots and pool:
+        best = max(pool, key=lambda p: (len(p[1] & gap) * _breadth_factor(p[1], sorted(p[1] & gap), breadth_mode),
+                                        p[2]["total"]))
+        covers = best[1] & gap
+        if not covers:
+            break
+        picks.append({"user": best[0], "covers": sorted(required[s] for s in covers), "score": best[2]})
+        gap -= covers
+        pool.remove(best)
+    return {
+        "picks": picks,
+        "gap": sorted(required[s] for s in start_gap),
+        "still_missing": sorted(required[s] for s in gap),
+        "coverage": round(1 - len(gap) / len(start_gap), 3) if start_gap else 1.0,
+    }
