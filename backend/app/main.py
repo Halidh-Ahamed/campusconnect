@@ -5,7 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import select
 
-from .config import CORS_ORIGINS, DEFAULT_UNIVERSITY_DOMAIN, DEFAULT_UNIVERSITY_NAME
+from .config import CORS_ORIGINS, settings
 from .db import SessionLocal
 from .migrate import upgrade_to_head
 from .models import University
@@ -19,8 +19,9 @@ logging.basicConfig(level=logging.INFO)
 async def lifespan(_app):
     upgrade_to_head()  # versioned schema changes (Alembic) instead of create_all
     with SessionLocal() as db:
-        if not db.scalar(select(University)):
-            db.add(University(name=DEFAULT_UNIVERSITY_NAME, email_domain=DEFAULT_UNIVERSITY_DOMAIN))
+        # Ensure the configured university exists (production config can't be demo.edu, see config.py)
+        if not db.scalar(select(University).where(University.email_domain == settings.university_domain)):
+            db.add(University(name=settings.university_name, email_domain=settings.university_domain))
             db.commit()
     yield
 

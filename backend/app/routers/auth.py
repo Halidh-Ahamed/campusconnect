@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..config import EMAIL_MODE
+from ..config import settings
 from ..db import get_db
 from ..events import log_event
 from ..models import University, User
@@ -34,7 +34,7 @@ def register(body: RegisterIn, db: Session = Depends(get_db)):
     # Zero-cost "email": print the code. Swap in a free SMTP provider later (see README).
     log.warning("Verification code for %s: %s", email, code)
     out = {"message": "Registered. Enter the 6-digit code sent to your university email."}
-    if EMAIL_MODE == "dev":
+    if settings.email_backend == "console" and not settings.is_production:
         out["dev_code"] = code
     return out
 
@@ -54,6 +54,8 @@ def login(body: LoginIn, db: Session = Depends(get_db)):
     user = db.scalar(select(User).where(User.email == body.email.lower()))
     if not user or not verify_password(body.password, user.password_hash):
         raise HTTPException(401, "Wrong email or password")
+    if not user.is_verified:
+        raise HTTPException(403, "Verify your university email first")
     return TokenOut(access_token=create_token(user.id))
 
 

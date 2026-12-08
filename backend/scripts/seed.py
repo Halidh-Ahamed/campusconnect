@@ -3,7 +3,7 @@ from datetime import date, timedelta
 
 from sqlalchemy import select
 
-from app.config import DEFAULT_UNIVERSITY_DOMAIN, DEFAULT_UNIVERSITY_NAME
+from app.config import settings
 from app.db import SessionLocal
 from app.migrate import upgrade_to_head
 from app.models import Hackathon, Team, TeamMember, University, User
@@ -21,11 +21,13 @@ PEOPLE = [
 
 
 def main():
+    if settings.is_production:
+        raise SystemExit("Refusing to seed demo users into a production database.")
     upgrade_to_head()
     with SessionLocal() as db:
-        uni = db.scalar(select(University).where(University.email_domain == DEFAULT_UNIVERSITY_DOMAIN))
+        uni = db.scalar(select(University).where(University.email_domain == settings.university_domain))
         if not uni:
-            uni = University(name=DEFAULT_UNIVERSITY_NAME, email_domain=DEFAULT_UNIVERSITY_DOMAIN)
+            uni = University(name=settings.university_name, email_domain=settings.university_domain)
             db.add(uni)
             db.flush()
         if db.scalar(select(User).where(User.university_id == uni.id)):

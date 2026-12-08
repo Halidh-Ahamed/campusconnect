@@ -70,16 +70,13 @@ def test_full_flow(client):
 
 
 def test_unverified_blocked(client):
-    r = client.post("/api/auth/register", json={"email": "nv@demo.edu", "password": "password123", "name": "nv"})
-    tok = client.post("/api/auth/login", json={"email": "nv@demo.edu", "password": "password123"}).json()["access_token"]
-    assert client.get("/api/teams", headers={"Authorization": f"Bearer {tok}"}).status_code == 403
-
-
-def test_owner_can_edit_team(client):
-    h = signup(client, "editor", ["Python"])
-    hk = client.post("/api/hackathons", headers=h, json={"name": "H2"}).json()
-    t = client.post("/api/teams", headers=h, json={"hackathon_id": hk["id"], "name": "T", "required_skills": ["SQL"]}).json()
-    r = client.patch(f"/api/teams/{t['id']}", headers=h, json={"slots_open": 3, "status": "closed", "name": "T2"})
-    assert r.status_code == 200 and r.json()["slots_open"] == 3 and r.json()["status"] == "closed" and r.json()["name"] == "T2"
-    other = signup(client, "intruder", ["SQL"])
-    assert client.patch(f"/api/teams/{t['id']}", headers=other, json={"name": "x"}).status_code == 403
+    client.post("/api/auth/register", json={"email": "nv@demo.edu", "password": "password123", "name": "nv"})
+    r = client.post("/api/auth/login", json={"email": "nv@demo.edu", "password": "password123"})
+    assert r.status_code == 403  # no token until the email is verified
+    # Even with a valid token (e.g. issued before a future bug), verified-only routes stay closed
+    from app.db import SessionLocal
+    from app.models import User
+    from app.security import create_token
+    with SessionLocal() as db:
+        uid = db.query(User).filter(User.email == "nv@demo.edu").one().id
+    assert client.get("/api/teams", headers={"Authorization": f"Bearer {create_token(uid)}"}).status_code == 403

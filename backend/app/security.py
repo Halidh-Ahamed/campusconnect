@@ -9,7 +9,7 @@ from fastapi import Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
-from .config import JWT_EXPIRE_HOURS, JWT_SECRET
+from .config import settings
 from .db import get_db
 from .models import User
 
@@ -37,8 +37,10 @@ def new_code() -> str:
 
 
 def create_token(user_id: int) -> str:
-    exp = datetime.now(timezone.utc) + timedelta(hours=JWT_EXPIRE_HOURS)
-    return jwt.encode({"sub": str(user_id), "exp": exp}, JWT_SECRET, algorithm="HS256")
+    now = datetime.now(timezone.utc)
+    claims = {"sub": str(user_id), "iat": now, "exp": now + timedelta(hours=settings.jwt_expire_hours),
+              "iss": settings.jwt_issuer}
+    return jwt.encode(claims, settings.jwt_secret, algorithm="HS256")
 
 
 def current_user(
@@ -47,7 +49,9 @@ def current_user(
     if not creds:
         raise HTTPException(401, "Not authenticated")
     try:
-        uid = int(jwt.decode(creds.credentials, JWT_SECRET, algorithms=["HS256"])["sub"])
+        claims = jwt.decode(creds.credentials, settings.jwt_secret, algorithms=["HS256"],
+                            issuer=settings.jwt_issuer, options={"require": ["exp", "iat", "iss", "sub"]})
+        uid = int(claims["sub"])
     except (jwt.PyJWTError, KeyError, ValueError):
         raise HTTPException(401, "Invalid or expired token")
     user = db.get(User, uid)
