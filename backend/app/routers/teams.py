@@ -1,0 +1,275 @@
+from datetime import date
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import or_, select
+from sqlalchemy.orm import Session, selectinload
+
+from .. import ai
+from ..db import get_db
+from ..events import log_event
+from ..models import now, Application, Block, Hackathon, Team, TeamMember, User
+from ..schemas import ApplicationOut, ApplyIn, ClassifyIn, MemberOut, PublicUser, TeamIn, TeamOut
+from ..security import verified_user
+
+router = APIRouter(tags=["teams"])
+
+
+# ---------------------------------------------------------------- helpers
+def blocked_ids(db: Session, uid: int) -> set[int]:
+    rows = db.execute(select(Block.blocker_id, Block.blocked_id)
+                      .where(or_(Block.blocker_id == uid, Block.blocked_id == uid))).all()
+    return {b if a == uid else a for a, b in rows}
+
+
+def get_team(db: Session, tid: int, user: User) -> Team:
+    t = db.get(Team, tid, options=[selectinload(Team.members).selectinload(TeamMember.user)])
+    if not t or t.university_id != user.university_id:
+        raise HTTPException(404, "Team not found")
+    return t
+
+
+def team_out(db: Session, t: Team, viewer: User, detail: bool = False, with_match: bool = True) -> TeamOut:
+    member_ids = {m.user_id for m in t.members}
+    if viewer.id == t.owner_id:
+        my = "owner"
+    elif viewer.id in member_ids:
+        my = "member"
+    else:
+        my = db.scalar(select(Application.status).where(Application.team_id == t.id, Application.user_id == viewer.id))
+    is_member = viewer.id in member_ids
+    members = []
+    if detail:
+        members = [MemberOut(user=PublicUser.model_validate(m.user), role=m.role,
+                             contact_handle=m.user.contact_handle if is_member else None) for m in t.members]
+    hk = db.get(Hackathon, t.hackathon_id)
+    base = {k: getattr(t, k) for k in ("id", "hackathon_id", "owner_id", "name", "description", "required_skills",
+                                       "slots_open", "deadline", "domain", "tech_category", "status", "created_at")}
+    out = TeamOut(**base, **{
+        "hackathon_name": hk.name if hk else None,
+        "member_count": len(t.members),
+        "members": members,
+        "my_status": my,
+        "match": ai.score_candidate(t, viewer) if with_match and not is_member else None,
+    })
+    return out
+
+
+def app_out(a: Application, team: Team, reveal: bool = False, score: dict | None = None) -> ApplicationOut:
+    return ApplicationOut.model_validate(a).model_copy(update={
+        "user": PublicUser.model_validate(a.user), "team_name": team.name, "score": score,
+        "contact_handle": a.user.contact_handle if reveal else None,
+    })
+
+
+# ---------------------------------------------------------------- AI
+@router.post("/ai/classify")
+def classify(body: ClassifyIn, user: User = Depends(verified_user)):
+    return ai.classify_idea(body.text)
+
+
+# ---------------------------------------------------------------- teams
+@router.get("/teams", response_model=list[TeamOut])
+def list_teams(hackathon_id: int | None = None, skill: str | None = None, q: str | None = None,
+               only_open: bool = True, sort: str = Query("match", pattern="^(match|new|deadline)$"),
+               user: User = Depends(verified_user), db: Session = Depends(get_db)):
+    stmt = (select(Team).options(selectinload(Team.members).selectinload(TeamMember.user))
+            .where(Team.university_id == user.university_id))
+    if hackathon_id:
+        stmt = stmt.where(Team.hackathon_id == hackathon_id)
+    if only_open:
+        stmt = stmt.where(Team.status == "open")
+    if q:
+        like = f"%{q.lower()}%"
+        stmt = stmt.where(or_(Team.name.ilike(like), Team.description.ilike(like)))
+    blocked = blocked_ids(db, user.id)
+    teams = [t for t in db.scalars(stmt) if t.owner_id not in blocked]
+    if skill:
+        s = ai.norm_skill(skill)
+        teams = [t for t in teams if s in {ai.norm_skill(x) for x in t.required_skills}]
+    outs = [team_out(db, t, user) for t in teams]
+    if sort == "match":
+        outs.sort(key=lambda o: -(o.match or {"total": -1})["total"])
+    elif sort == "deadline":
+        outs.sort(key=lambda o: o.deadline or date.max)
+    else:
+        outs.sort(key=lambda o: o.created_at, reverse=True)
+    return outs
+
+
+@router.post("/teams", response_model=TeamOut, status_code=201)
+def create_team(body: TeamIn, user: User = Depends(verified_user), db: Session = Depends(get_db)):
+    hk = db.get(Hackathon, body.hackathon_id)
+    if not hk or hk.university_id != user.university_id:
+        raise HTTPException(404, "Hackathon not found")
+    data = body.model_dump()
+    if not data["domain"] or not data["tech_category"]:
+        guess = ai.classify_idea(f"{body.name}. {body.description}") if len(body.description) >= 10 else None
+        if guess:
+            data["domain"] = data["domain"] or guess["domain"]
+            data["tech_category"] = data["tech_category"] or guess["tech_category"]
+    t = Team(**data, owner_id=user.id, university_id=user.university_id)
+    t.members.append(TeamMember(user_id=user.id, role="owner"))
+    db.add(t)
+    db.flush()
+    log_event(db, "team_created", user.university_id, user.id, t.id, required_skills=t.required_skills,
+              domain=t.domain, tech_category=t.tech_category)
+    db.commit()
+    return team_out(db, get_team(db, t.id, user), user, detail=True)
+
+
+@router.get("/teams/{tid}")
+def team_detail(tid: int, user: User = Depends(verified_user), db: Session = Depends(get_db)):
+    t = get_team(db, tid, user)
+    if t.owner_id in blocked_ids(db, user.id):
+        raise HTTPException(404, "Team not found")
+    out = team_out(db, t, user, detail=True).model_dump()
+    out["skill_gap"] = ai.skill_gap(t, [m.user for m in t.members])
+    log_event(db, "team_view", user.university_id, user.id, t.id)
+    db.commit()
+    return out
+
+
+@router.patch("/teams/{tid}", response_model=TeamOut)
+def update_team(tid: int, body: dict, user: User = Depends(verified_user), db: Session = Depends(get_db)):
+    t = get_team(db, tid, user)
+    if t.owner_id != user.id:
+        raise HTTPException(403, "Only the team owner can edit")
+    allowed = TeamIn.model_fields.keys() - {"hackathon_id"} | {"status"}
+    clean = TeamIn.model_validate({**TeamIn.model_validate(t, from_attributes=True).model_dump(),
+                                   **{k: v for k, v in body.items() if k in allowed and k != "status"}})
+    for k in allowed - {"status"}:
+        setattr(t, k, getattr(clean, k))
+    if body.get("status") in {"open", "full", "closed"}:
+        t.status = body["status"]
+    db.commit()
+    return team_out(db, t, user, detail=True)
+
+
+@router.get("/me/teams", response_model=list[TeamOut])
+def my_teams(user: User = Depends(verified_user), db: Session = Depends(get_db)):
+    ids = db.scalars(select(TeamMember.team_id).where(TeamMember.user_id == user.id)).all()
+    return [team_out(db, get_team(db, i, user), user, detail=True) for i in ids]
+
+
+# ---------------------------------------------------------------- applications
+@router.post("/teams/{tid}/apply", response_model=ApplicationOut, status_code=201)
+def apply(tid: int, body: ApplyIn, user: User = Depends(verified_user), db: Session = Depends(get_db)):
+    t = get_team(db, tid, user)
+    if t.owner_id in blocked_ids(db, user.id):
+        raise HTTPException(404, "Team not found")
+    if t.status != "open" or t.slots_open < 1:
+        raise HTTPException(400, "Team is not accepting applications")
+    if t.deadline and t.deadline < date.today():
+        raise HTTPException(400, "Application deadline has passed")
+    if any(m.user_id == user.id for m in t.members):
+        raise HTTPException(400, "You are already in this team")
+    existing = db.scalar(select(Application).where(Application.team_id == tid, Application.user_id == user.id))
+    if existing and existing.status != "withdrawn":
+        raise HTTPException(409, "You already applied")
+    score = ai.score_candidate(t, user)
+    if existing:
+        existing.status, existing.message, existing.created_at, existing.decided_at = "pending", body.message, now(), None
+        a = existing
+    else:
+        a = Application(team_id=tid, user_id=user.id, message=body.message, university_id=user.university_id)
+        db.add(a)
+    db.flush()
+    log_event(db, "apply", user.university_id, user.id, tid, application_id=a.id, score=score)
+    db.commit()
+    return app_out(a, t, score=score)
+
+
+@router.get("/teams/{tid}/applications", response_model=list[ApplicationOut])
+def team_applications(tid: int, user: User = Depends(verified_user), db: Session = Depends(get_db)):
+    t = get_team(db, tid, user)
+    if t.owner_id != user.id:
+        raise HTTPException(403, "Only the team owner can see applications")
+    apps = db.scalars(select(Application).options(selectinload(Application.user))
+                      .where(Application.team_id == tid, Application.status != "withdrawn")).all()
+    blocked = blocked_ids(db, user.id)
+    outs = [app_out(a, t, reveal=a.status == "accepted", score=ai.score_candidate(t, a.user))
+            for a in apps if a.user_id not in blocked]
+    order = {"pending": 0, "accepted": 1, "rejected": 2}
+    outs.sort(key=lambda o: (order.get(o.status, 3), -o.score["total"]))
+    return outs
+
+
+def _owned_app(aid: int, user: User, db: Session) -> tuple[Application, Team]:
+    a = db.get(Application, aid)
+    if not a or a.university_id != user.university_id:
+        raise HTTPException(404, "Application not found")
+    t = get_team(db, a.team_id, user)
+    if t.owner_id != user.id:
+        raise HTTPException(403, "Only the team owner can decide")
+    if a.status != "pending":
+        raise HTTPException(400, f"Application is already {a.status}")
+    return a, t
+
+
+@router.post("/applications/{aid}/accept", response_model=ApplicationOut)
+def accept(aid: int, user: User = Depends(verified_user), db: Session = Depends(get_db)):
+    a, t = _owned_app(aid, user, db)
+    if t.slots_open < 1:
+        raise HTTPException(400, "No open slots left")
+    a.status, a.decided_at = "accepted", now()
+    t.members.append(TeamMember(user_id=a.user_id, role="member"))
+    t.slots_open -= 1
+    if t.slots_open == 0:
+        t.status = "full"
+    score = ai.score_candidate(t, a.user)
+    log_event(db, "accept", user.university_id, a.user_id, t.id, application_id=a.id, decided_by=user.id, score=score)
+    db.commit()
+    return app_out(a, t, reveal=True, score=score)
+
+
+@router.post("/applications/{aid}/reject", response_model=ApplicationOut)
+def reject(aid: int, user: User = Depends(verified_user), db: Session = Depends(get_db)):
+    a, t = _owned_app(aid, user, db)
+    a.status, a.decided_at = "rejected", now()
+    score = ai.score_candidate(t, a.user)
+    log_event(db, "reject", user.university_id, a.user_id, t.id, application_id=a.id, decided_by=user.id, score=score)
+    db.commit()
+    return app_out(a, t, score=score)
+
+
+@router.post("/applications/{aid}/withdraw", response_model=ApplicationOut)
+def withdraw(aid: int, user: User = Depends(verified_user), db: Session = Depends(get_db)):
+    a = db.get(Application, aid)
+    if not a or a.user_id != user.id:
+        raise HTTPException(404, "Application not found")
+    if a.status != "pending":
+        raise HTTPException(400, f"Application is already {a.status}")
+    a.status = "withdrawn"
+    log_event(db, "withdraw", user.university_id, user.id, a.team_id, application_id=a.id)
+    db.commit()
+    return app_out(a, db.get(Team, a.team_id))
+
+
+@router.get("/me/applications", response_model=list[ApplicationOut])
+def my_applications(user: User = Depends(verified_user), db: Session = Depends(get_db)):
+    apps = db.scalars(select(Application).options(selectinload(Application.user), selectinload(Application.team))
+                      .where(Application.user_id == user.id).order_by(Application.created_at.desc())).all()
+    out = []
+    for a in apps:
+        o = app_out(a, a.team)
+        if a.status == "accepted":  # reveal the team owner's contact to the accepted applicant
+            owner = db.get(User, a.team.owner_id)
+            o = o.model_copy(update={"contact_handle": owner.contact_handle})
+        out.append(o)
+    return out
+
+
+# ---------------------------------------------------------------- suggestions
+@router.get("/teams/{tid}/suggestions")
+def suggestions(tid: int, limit: int = Query(10, le=50), user: User = Depends(verified_user),
+                db: Session = Depends(get_db)):
+    """Owner-only: students at the same university ranked by fit (contacts NOT revealed)."""
+    t = get_team(db, tid, user)
+    if t.owner_id != user.id:
+        raise HTTPException(403, "Only the team owner can see suggestions")
+    applied = set(db.scalars(select(Application.user_id).where(Application.team_id == tid)))
+    exclude = {m.user_id for m in t.members} | blocked_ids(db, user.id) | applied
+    users = db.scalars(select(User).where(User.university_id == user.university_id, User.is_verified.is_(True))).all()
+    ranked = sorted(({"user": PublicUser.model_validate(u).model_dump(), "score": ai.score_candidate(t, u)}
+                     for u in users if u.id not in exclude and u.skills), key=lambda r: -r["score"]["total"])
+    return ranked[:limit]

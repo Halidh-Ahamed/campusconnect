@@ -1,0 +1,12 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+*.db
+.env
+.pytest_cache/
+events.csv
+# Node
+node_modules/
+dist/
+.DS_Store

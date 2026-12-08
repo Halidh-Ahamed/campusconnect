@@ -1,0 +1,251 @@
+"""
+Zero-data AI features (no training data, no paid APIs):
+
+1. Project-idea classifier: embeds the idea text and compares it against short
+   hand-written descriptions of each label (embedding "zero-shot" classification).
+2. Candidate ranking: a transparent weighted score, NOT a learned model:
+       score = 0.5 * skill_coverage + 0.3 * semantic_similarity + 0.2 * interest_overlap
+   Every component is returned so users can see *why* someone ranks where they do.
+
+Embeddings come from sentence-transformers (all-MiniLM-L6-v2, ~90 MB, runs on CPU/Apple
+Silicon) when installed. Otherwise we fall back to TF-IDF so the app still runs anywhere.
+"""
+from __future__ import annotations
+
+import logging
+import re
+from functools import lru_cache
+
+import numpy as np
+
+from .config import AI_MODE
+
+log = logging.getLogger("campusconnect.ai")
+
+DOMAINS = {
+    "Healthcare": "health medical hospital patient doctor disease diagnosis fitness mental health wellness medicine",
+    "Education": "education students learning teaching school college course quiz study tutor exam campus",
+    "Finance / FinTech": "finance money payment bank budget expense split bill settle investment stock trading upi crypto wallet loan",
+    "Agriculture": "agriculture farming farmer crop soil irrigation harvest plant disease weather yield",
+    "Environment / Sustainability": "environment climate sustainability carbon pollution waste recycling energy solar green water",
+    "Social Impact / Accessibility": "social good accessibility disability ngo community volunteer inclusion women safety blind deaf",
+    "Mobility / Smart City": "traffic transport parking smart city road pothole mobility bus route navigation vehicle urban",
+    "E-commerce / Retail": "shopping ecommerce store retail product inventory marketplace delivery customer cart",
+    "Cybersecurity": "security privacy encryption phishing fraud detection authentication vulnerability malware attack",
+    "Productivity / Developer Tools": "productivity developer tool automation workflow code assistant notes task management collaboration",
+    "Entertainment / Media": "game music video movie entertainment social media content creator streaming art",
+}
+
+TECH_CATEGORIES = {
+    "Machine Learning / AI": "machine learning model prediction classification neural network deep learning ai recommendation train dataset",
+    "NLP / LLM": "natural language text chatbot language model llm summarization translation sentiment speech nlp",
+    "Computer Vision": "image camera video dashcam cctv detection detect recognition vision photo face object scan ocr pothole",
+    "Web App": "website web app dashboard portal frontend backend browser platform",
+    "Mobile App": "mobile app android ios phone flutter react native notification",
+    "IoT / Hardware": "iot sensor arduino raspberry pi hardware device embedded drone robot",
+    "Data / Analytics": "data analytics visualization dashboard insights statistics report sql etl",
+    "Blockchain / Web3": "blockchain web3 smart contract token nft decentralized ethereum ledger",
+    "AR / VR": "augmented reality virtual reality ar vr 3d immersive metaverse unity",
+}
+
+# Skill -> keywords that suggest it. Also the canonical skill vocabulary for normalisation.
+SKILLS = {
+    "Python": "python script backend data ml",
+    "JavaScript": "javascript web frontend interactive",
+    "React": "react web frontend ui dashboard spa",
+    "Node.js": "node express backend api server",
+    "FastAPI": "fastapi python api backend",
+    "Flutter": "flutter mobile app android ios",
+    "Android": "android kotlin mobile app",
+    "UI/UX Design": "design ui ux figma user interface prototype",
+    "Machine Learning": "machine learning model prediction classification scikit",
+    "Deep Learning": "deep learning neural network pytorch tensorflow",
+    "NLP": "nlp text language chatbot sentiment llm summarization",
+    "Computer Vision": "computer vision image camera detection opencv recognition",
+    "Data Analysis": "data analysis pandas visualization analytics statistics",
+    "SQL": "sql database postgres mysql query",
+    "Cloud / DevOps": "cloud deploy docker devops aws gcp hosting",
+    "IoT / Embedded": "iot arduino raspberry sensor embedded hardware",
+    "Blockchain": "blockchain solidity smart contract web3 ethereum",
+    "Cybersecurity": "security encryption authentication vulnerability",
+    "Pitching / Presentation": "pitch presentation business demo slides",
+}
+
+ALIASES = {
+    "js": "javascript", "reactjs": "react", "react.js": "react", "node": "node.js", "nodejs": "node.js",
+    "ml": "machine learning", "dl": "deep learning", "cv": "computer vision", "ui": "ui/ux design",
+    "ux": "ui/ux design", "figma": "ui/ux design", "design": "ui/ux design", "py": "python",
+    "postgres": "sql", "postgresql": "sql", "mysql": "sql", "pandas": "data analysis",
+    "devops": "cloud / devops", "docker": "cloud / devops", "aws": "cloud / devops",
+    "iot": "iot / embedded", "arduino": "iot / embedded", "solidity": "blockchain",
+    "pytorch": "deep learning", "tensorflow": "deep learning", "opencv": "computer vision",
+    "llm": "nlp", "kotlin": "android", "pitching": "pitching / presentation",
+}
+
+# Typical skills for each tech category (combined with text-similarity skill hits).
+CATEGORY_SKILLS = {
+    "Machine Learning / AI": ["Python", "Machine Learning", "Data Analysis"],
+    "NLP / LLM": ["Python", "NLP", "FastAPI"],
+    "Computer Vision": ["Python", "Computer Vision", "Deep Learning"],
+    "Web App": ["React", "FastAPI", "SQL"],
+    "Mobile App": ["Flutter", "FastAPI"],
+    "IoT / Hardware": ["IoT / Embedded", "Python"],
+    "Data / Analytics": ["Python", "Data Analysis", "SQL"],
+    "Blockchain / Web3": ["Blockchain", "JavaScript"],
+    "AR / VR": ["UI/UX Design", "JavaScript"],
+}
+
+W_SKILL, W_SEMANTIC, W_INTEREST = 0.5, 0.3, 0.2
+
+
+def norm_skill(s: str) -> str:
+    s = s.strip().lower()
+    return ALIASES.get(s, s)
+
+
+# ---------------------------------------------------------------- embeddings
+def _stem_tokens(text: str) -> list[str]:
+    """Tiny stemmer for the TF-IDF fallback: 'expenses' -> 'expense', 'farmers' -> 'farmer'."""
+    out = []
+    for w in re.findall(r"[a-z0-9+#]+", text.lower()):
+        if len(w) > 4 and w.endswith("ies"):
+            w = w[:-3] + "y"
+        elif len(w) > 3 and w.endswith("s") and not w.endswith("ss"):
+            w = w[:-1]
+        out.append(w)
+    return out
+
+
+class _Embedder:
+    def __init__(self):
+        self.method = "tfidf"
+        self._st = None
+        if AI_MODE != "tfidf":
+            try:
+                from sentence_transformers import SentenceTransformer  # optional dependency
+
+                self._st = SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2")
+                self.method = "sentence-transformers/all-MiniLM-L6-v2"
+            except Exception as e:  # not installed / offline
+                log.info("sentence-transformers unavailable (%s); using TF-IDF fallback", e)
+        if self._st is None:
+            from sklearn.feature_extraction.text import TfidfVectorizer
+
+            corpus = list(DOMAINS.values()) + list(TECH_CATEGORIES.values()) + list(SKILLS.values())
+            corpus += [k.lower() for k in list(DOMAINS) + list(TECH_CATEGORIES) + list(SKILLS)]
+            self._tfidf = TfidfVectorizer(tokenizer=_stem_tokens, token_pattern=None, sublinear_tf=True).fit(corpus)
+
+    def encode(self, texts: list[str]) -> np.ndarray:
+        if self._st is not None:
+            return np.asarray(self._st.encode(texts, normalize_embeddings=True))
+        m = self._tfidf.transform([t.lower() for t in texts]).toarray()
+        n = np.linalg.norm(m, axis=1, keepdims=True)
+        return m / np.where(n == 0, 1, n)
+
+
+@lru_cache(maxsize=1)
+def embedder() -> _Embedder:
+    return _Embedder()
+
+
+@lru_cache(maxsize=1)
+def _label_matrices():
+    e = embedder()
+    mk = lambda d: (list(d), e.encode([f"{k}: {v}" for k, v in d.items()]))
+    return mk(DOMAINS), mk(TECH_CATEGORIES), mk(SKILLS)
+
+
+def _clean(text: str) -> str:
+    return re.sub(r"\s+", " ", text).strip()
+
+
+# ---------------------------------------------------------------- classifier
+def classify_idea(text: str) -> dict:
+    """Return top domains, tech categories and suggested skills for a project description."""
+    (d_labels, d_mat), (t_labels, t_mat), (s_labels, s_mat) = _label_matrices()
+    v = embedder().encode([_clean(text)])[0]
+
+    def top(labels, mat, k):
+        sims = mat @ v
+        idx = np.argsort(-sims)[:k]
+        return [{"label": labels[i], "score": round(float(sims[i]), 3)} for i in idx]
+
+    domains = top(d_labels, d_mat, 3)
+    techs = top(t_labels, t_mat, 2)
+    skill_sims = s_mat @ v
+    idx = np.argsort(-skill_sims)
+    # Keep skills clearly related to the text (relative threshold to the best match), max 6.
+    best = float(skill_sims[idx[0]]) or 1e-9
+    hits = [s_labels[i] for i in idx[:4] if skill_sims[i] >= 0.6 * best and skill_sims[i] > 0]
+    skills = list(dict.fromkeys(CATEGORY_SKILLS.get(techs[0]["label"], []) + hits))[:5]
+    skills.append("UI/UX Design") if "UI/UX Design" not in skills else None  # nearly every team needs one
+    return {
+        "domain": domains[0]["label"],
+        "tech_category": techs[0]["label"],
+        "domains": domains,
+        "tech_categories": techs,
+        "suggested_skills": skills,
+        "method": embedder().method,
+        "note": "Similarity to hand-written label descriptions; a suggestion, not a trained classifier.",
+    }
+
+
+# ---------------------------------------------------------------- ranking
+def _profile_text(user) -> str:
+    return _clean(f"{user.bio or ''}. Skills: {', '.join(user.skills or [])}. Interests: {', '.join(user.interests or [])}")
+
+
+def _team_text(team) -> str:
+    return _clean(f"{team.name}. {team.description}. Needs: {', '.join(team.required_skills or [])}. "
+                  f"{team.domain or ''} {team.tech_category or ''}")
+
+
+def _team_has(team, exclude_user_id=None) -> set[str]:
+    members = [m.user for m in getattr(team, "members", []) if m.user and m.user.id != exclude_user_id]
+    return set().union(*[{norm_skill(s) for s in u.skills or []} for u in members]) if members else set()
+
+
+def score_candidate(team, user) -> dict:
+    """Transparent fit score (0-100) of `user` for `team`, with its breakdown.
+
+    Skill coverage is measured against the skills the team still LACKS (its skill gap);
+    if current members already cover everything, against all required skills.
+    """
+    required = {norm_skill(s) for s in team.required_skills or []}
+    need = (required - _team_has(team, exclude_user_id=user.id)) or required
+    have = {norm_skill(s) for s in user.skills or []}
+    matched = sorted(need & have)
+    missing = sorted(need - have)
+    skill_cov = len(matched) / len(need) if need else 0.5
+
+    a, b = embedder().encode([_profile_text(user), _team_text(team)])
+    sem = max(0.0, float(a @ b))
+    # MiniLM cosine for related texts is typically ~0.2-0.7; rescale so it uses the 0-1 range.
+    sem_scaled = min(1.0, sem / 0.6) if embedder().method != "tfidf" else min(1.0, sem / 0.4)
+
+    interests = {i.strip().lower() for i in user.interests or []}
+    team_words = set(re.findall(r"[a-z0-9/+.#-]+", _team_text(team).lower()))
+    tags = {t.lower() for t in [team.domain, team.tech_category] if t}
+    hits = sum(1 for i in interests if i in team_words or any(i in t for t in tags))
+    interest = min(1.0, hits / 2) if interests else 0.0
+
+    total = W_SKILL * skill_cov + W_SEMANTIC * sem_scaled + W_INTEREST * interest
+    return {
+        "total": round(100 * total),
+        "components": {
+            "skill_coverage": round(skill_cov, 3),
+            "semantic_similarity": round(sem_scaled, 3),
+            "interest_overlap": round(interest, 3),
+        },
+        "weights": {"skill_coverage": W_SKILL, "semantic_similarity": W_SEMANTIC, "interest_overlap": W_INTEREST},
+        "matched_skills": matched,
+        "missing_skills": missing,
+        "method": embedder().method,
+    }
+
+
+def skill_gap(team, member_users) -> dict:
+    """Which required skills the current team still lacks (in the team's own spelling)."""
+    have = set().union(*[{norm_skill(s) for s in u.skills or []} for u in member_users]) if member_users else set()
+    req = team.required_skills or []
+    return {"covered": [s for s in req if norm_skill(s) in have], "missing": [s for s in req if norm_skill(s) not in have]}

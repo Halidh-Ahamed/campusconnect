@@ -1,0 +1,3 @@
+# Optional: better embeddings (free, local, ~90 MB model download on first use).
+# Without this the app uses a TF-IDF fallback automatically.
+sentence-transformers>=3.0
