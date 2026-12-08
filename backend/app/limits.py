@@ -35,6 +35,7 @@ VERIFY = "10/minute"
 RESEND = "10/hour"
 CLASSIFY = "20/minute"
 SUGGESTIONS = "30/minute"
+GITHUB = "30/minute"
 REPORTS = "10/hour"
 
 

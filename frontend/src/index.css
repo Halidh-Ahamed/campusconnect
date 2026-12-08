@@ -74,3 +74,4 @@ blockquote { margin: 6px 0; padding: 6px 10px; border-left: 3px solid var(--line
 .repos { margin: 4px 0; padding-left: 18px; }
 .mod { margin-left: 8px; display: inline-flex; gap: 8px; align-items: center; }
 .apply { margin-top: 12px; }
+.danger-zone { border-color: #fecaca; }

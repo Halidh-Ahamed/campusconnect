@@ -3,32 +3,55 @@ import { api } from '../api'
 import { useAuth } from '../App'
 import { Err, SkillInput } from '../components/ui'
 
-// Public GitHub API: free, no key, 60 requests/hour per IP. Called from the browser.
+// Server-side, cached GitHub summary (the public API allows only 60 requests/hour per IP,
+// which a whole campus behind one network would use up in minutes).
 export function GitHubCard({ username }) {
-  const [data, setData] = useState(null)
-  const [err, setErr] = useState('')
+  const [state, setState] = useState({ for: null, data: null, err: '' })
   useEffect(() => {
     if (!username) return
-    setData(null); setErr('')
-    fetch(`https://api.github.com/users/${encodeURIComponent(username)}/repos?sort=updated&per_page=30`)
-      .then(r => r.ok ? r.json() : Promise.reject(r.status === 404 ? 'GitHub user not found' : 'GitHub rate limit, try later'))
-      .then(repos => {
-        const langs = {}
-        repos.forEach(r => { if (r.language) langs[r.language] = (langs[r.language] || 0) + 1 })
-        setData({ langs: Object.entries(langs).sort((a, b) => b[1] - a[1]).slice(0, 6),
-                  repos: repos.filter(r => !r.fork).slice(0, 4) })
-      }).catch(e => setErr(String(e)))
+    let live = true
+    api(`/github?username=${encodeURIComponent(username)}`)
+      .then(data => live && setState({ for: username, data, err: '' }))
+      .catch(e => live && setState({ for: username, data: null, err: e.message }))
+    return () => { live = false }
   }, [username])
   if (!username) return null
+  const { data, err } = state.for === username ? state : { data: null, err: '' }
   return (
     <div className="gh">
       <strong>GitHub: <a href={`https://github.com/${username}`} target="_blank" rel="noreferrer">@{username}</a></strong>
       {err && <small className="muted"> {err}</small>}
+      {!data && !err && <small className="muted"> loading…</small>}
       {data && <>
-        <div className="chips">{data.langs.map(([l, n]) => <span key={l} className="chip">{l} · {n}</span>)}</div>
-        <ul className="repos">{data.repos.map(r => <li key={r.id}><a href={r.html_url} target="_blank" rel="noreferrer">{r.name}</a>{r.stargazers_count > 0 && ` ★${r.stargazers_count}`}{r.description && <small> {r.description}</small>}</li>)}</ul>
+        <div className="chips">{data.languages.map(([l, n]) => <span key={l} className="chip">{l} · {n}</span>)}</div>
+        <ul className="repos">{data.repos.map(r => <li key={r.name}><a href={r.url} target="_blank" rel="noreferrer">{r.name}</a>{r.stars > 0 && ` ★${r.stars}`}{r.description && <small> {r.description}</small>}</li>)}</ul>
       </>}
     </div>
+  )
+}
+
+function DeleteAccount() {
+  const { logout } = useAuth()
+  const [open, setOpen] = useState(false)
+  const [pw, setPw] = useState(''); const [sure, setSure] = useState(false)
+  const [error, setError] = useState(''); const [busy, setBusy] = useState(false)
+  const del = async (e) => {
+    e.preventDefault(); setError(''); setBusy(true)
+    try { await api('/me', { method: 'DELETE', body: { password: pw } }); logout() }
+    catch (err) { setError(err.message) } finally { setBusy(false) }
+  }
+  if (!open) return <button type="button" className="link small" onClick={() => setOpen(true)}>Delete my account…</button>
+  return (
+    <form className="card wide danger-zone" onSubmit={del}>
+      <h3>Delete my account</h3>
+      <p className="small">Your name, email, bio, skills and contact handle are erased. Pending applications are withdrawn,
+        you leave teams you joined, and teams you own are closed. This can't be undone.</p>
+      <label>Password<input type="password" autoComplete="current-password" value={pw} onChange={e => setPw(e.target.value)} required /></label>
+      <label className="row small"><input type="checkbox" style={{ width: 'auto' }} checked={sure} onChange={e => setSure(e.target.checked)} /> I understand this is permanent</label>
+      <Err error={error} />
+      <button className="danger" disabled={!sure || !pw || busy}>{busy ? 'Deleting…' : 'Delete my account'}</button>{' '}
+      <button type="button" className="link small" onClick={() => setOpen(false)}>Cancel</button>
+    </form>
   )
 }
 
@@ -45,7 +68,7 @@ export default function Profile() {
       setMe(await api('/me', { method: 'PUT', body })); setSaved(true)
     } catch (err) { setError(err.message) }
   }
-  return (
+  return (<>
     <form className="card wide" onSubmit={save}>
       <h2>Your profile</h2>
       <div className="grid2">
@@ -66,5 +89,6 @@ export default function Profile() {
       <Err error={error} />
       <button className="primary">Save</button> {saved && <span className="ok-text">Saved ✓</span>}
     </form>
-  )
+    <DeleteAccount />
+  </>)
 }
