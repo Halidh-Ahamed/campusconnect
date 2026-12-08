@@ -36,6 +36,10 @@ class User(Base):
     code_window_start: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     # Set when someone re-registers an unverified email; applied only after that code is verified.
     pending_password_hash: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    # Per-account login throttling (survives restarts, unlike the in-memory IP limits)
+    failed_logins: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    first_failed_login_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    login_locked_until: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     year: Mapped[int | None] = mapped_column(Integer, nullable=True)
     department: Mapped[str | None] = mapped_column(String(120), nullable=True)
     bio: Mapped[str] = mapped_column(Text, default="")

@@ -5,6 +5,7 @@ from pathlib import Path
 _TMP = Path(tempfile.mkdtemp(prefix="cc-tests-"))
 os.environ["DATABASE_URL"] = f"sqlite:///{_TMP / 'test.db'}"
 os.environ.setdefault("AI_MODE", "tfidf")
+os.environ["RATE_LIMIT_ENABLED"] = "false"  # tests/test_rate_limits.py switches it on explicitly
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402

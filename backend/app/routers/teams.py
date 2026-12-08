@@ -1,12 +1,13 @@
 from datetime import date
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from .. import ai
 from ..db import get_db
 from ..events import log_event
+from ..limits import CLASSIFY, SUGGESTIONS, limiter, user_or_ip
 from ..models import now, Application, Block, Hackathon, Team, TeamMember, User
 from ..schemas import ApplicationOut, ApplyIn, ClassifyIn, MemberOut, PublicUser, TeamIn, TeamOut
 from ..security import verified_user
@@ -63,7 +64,8 @@ def app_out(a: Application, team: Team, reveal: bool = False, score: dict | None
 
 # ---------------------------------------------------------------- AI
 @router.post("/ai/classify")
-def classify(body: ClassifyIn, user: User = Depends(verified_user)):
+@limiter.limit(CLASSIFY, key_func=user_or_ip)
+def classify(request: Request, body: ClassifyIn, user: User = Depends(verified_user)):
     return ai.classify_idea(body.text)
 
 
@@ -261,7 +263,8 @@ def my_applications(user: User = Depends(verified_user), db: Session = Depends(g
 
 # ---------------------------------------------------------------- suggestions
 @router.get("/teams/{tid}/suggestions")
-def suggestions(tid: int, limit: int = Query(10, le=50), user: User = Depends(verified_user),
+@limiter.limit(SUGGESTIONS, key_func=user_or_ip)
+def suggestions(request: Request, tid: int, limit: int = Query(10, le=50), user: User = Depends(verified_user),
                 db: Session = Depends(get_db)):
     """Owner-only: students at the same university ranked by fit (contacts NOT revealed)."""
     t = get_team(db, tid, user)

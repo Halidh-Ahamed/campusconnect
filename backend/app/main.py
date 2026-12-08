@@ -3,10 +3,12 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from slowapi.errors import RateLimitExceeded
 from sqlalchemy import select
 
 from .config import CORS_ORIGINS, settings
 from .db import SessionLocal
+from .limits import limiter, rate_limit_handler
 from .migrate import upgrade_to_head
 from .models import University
 from .routers import auth, hackathons, moderation, teams, users
@@ -28,6 +30,8 @@ async def lifespan(_app):
 
 app = FastAPI(title="CampusConnect API", version="0.1.0", lifespan=lifespan,
               description="Find hackathon teammates at your university.")
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, rate_limit_handler)
 app.add_middleware(CORSMiddleware, allow_origins=CORS_ORIGINS, allow_credentials=True,
                    allow_methods=["*"], allow_headers=["*"])
 

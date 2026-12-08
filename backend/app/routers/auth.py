@@ -10,7 +10,7 @@ Verification rules (see docs/SECURITY.md):
 """
 from datetime import timedelta
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -18,6 +18,7 @@ from ..config import settings
 from ..db import get_db
 from ..email import send_verification
 from ..events import log_event
+from ..limits import LOGIN, REGISTER, RESEND, VERIFY, limiter
 from ..models import University, User, now
 from ..schemas import LoginIn, RegisterIn, ResendIn, TokenOut, VerifyIn
 from ..security import code_matches, create_token, hash_code, hash_password, new_code, verify_password
@@ -47,7 +48,8 @@ def _issue_code(user: User, tasks: BackgroundTasks) -> None:
 
 
 @router.post("/register")
-def register(body: RegisterIn, tasks: BackgroundTasks, db: Session = Depends(get_db)):
+@limiter.limit(REGISTER)
+def register(request: Request, body: RegisterIn, tasks: BackgroundTasks, db: Session = Depends(get_db)):
     email = body.email.lower()
     domain = email.split("@", 1)[1]
     uni = db.scalar(select(University).where(University.email_domain == domain))
@@ -70,7 +72,8 @@ def register(body: RegisterIn, tasks: BackgroundTasks, db: Session = Depends(get
 
 
 @router.post("/resend")
-def resend(body: ResendIn, tasks: BackgroundTasks, db: Session = Depends(get_db)):
+@limiter.limit(RESEND)
+def resend(request: Request, body: ResendIn, tasks: BackgroundTasks, db: Session = Depends(get_db)):
     user = db.scalar(select(User).where(User.email == body.email.lower()))
     if user and not user.is_verified:
         _issue_code(user, tasks)  # may raise 429 (cooldown); that only reveals what the caller just did
@@ -79,7 +82,8 @@ def resend(body: ResendIn, tasks: BackgroundTasks, db: Session = Depends(get_db)
 
 
 @router.post("/verify", response_model=TokenOut)
-def verify(body: VerifyIn, db: Session = Depends(get_db)):
+@limiter.limit(VERIFY)
+def verify(request: Request, body: VerifyIn, db: Session = Depends(get_db)):
     user = db.scalar(select(User).where(User.email == body.email.lower()))
     if not user or user.is_verified or not user.verify_code_hash:
         raise HTTPException(400, "Invalid or expired code. Request a new one.")
@@ -102,10 +106,28 @@ def verify(body: VerifyIn, db: Session = Depends(get_db)):
 
 
 @router.post("/login", response_model=TokenOut)
-def login(body: LoginIn, db: Session = Depends(get_db)):
+@limiter.limit(LOGIN)
+def login(request: Request, body: LoginIn, db: Session = Depends(get_db)):
     user = db.scalar(select(User).where(User.email == body.email.lower()))
-    if not user or not verify_password(body.password, user.password_hash):
+    if not user:
         raise HTTPException(401, "Wrong email or password")
+    t = now()
+    password_ok = verify_password(body.password, user.password_hash)  # always hashed: same timing when locked
+    if user.login_locked_until and t < user.login_locked_until:
+        # Same message as a wrong password, so a lock doesn't confirm the account exists
+        raise HTTPException(401, "Wrong email or password")
+    if not password_ok:
+        window = timedelta(minutes=settings.login_lockout_minutes)
+        if not user.first_failed_login_at or t - user.first_failed_login_at > window:
+            user.first_failed_login_at, user.failed_logins = t, 0
+        user.failed_logins += 1
+        if user.failed_logins >= settings.login_max_failures:
+            user.login_locked_until = t + window
+            user.failed_logins, user.first_failed_login_at = 0, None
+        db.commit()
+        raise HTTPException(401, "Wrong email or password")
+    user.failed_logins, user.first_failed_login_at, user.login_locked_until = 0, None, None
+    db.commit()
     if not user.is_verified:
         raise HTTPException(403, "Verify your university email first")
     return TokenOut(access_token=create_token(user.id))

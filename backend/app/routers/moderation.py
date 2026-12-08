@@ -1,9 +1,10 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..events import log_event
+from ..limits import REPORTS, limiter, user_or_ip
 from ..models import Block, Report, Team, User
 from ..schemas import ReportIn
 from ..security import verified_user
@@ -12,7 +13,8 @@ router = APIRouter(tags=["moderation"])
 
 
 @router.post("/reports", status_code=201)
-def report(body: ReportIn, user: User = Depends(verified_user), db: Session = Depends(get_db)):
+@limiter.limit(REPORTS, key_func=user_or_ip)
+def report(request: Request, body: ReportIn, user: User = Depends(verified_user), db: Session = Depends(get_db)):
     if not body.target_user_id and not body.target_team_id:
         raise HTTPException(400, "Report a user or a team")
     if body.target_user_id and not db.get(User, body.target_user_id):
