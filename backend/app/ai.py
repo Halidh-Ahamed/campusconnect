@@ -133,50 +133,16 @@ def norm_skill(s: str) -> str:
 
 
 # ---------------------------------------------------------------- embeddings
-def _stem_tokens(text: str) -> list[str]:
-    """Tiny stemmer for the TF-IDF fallback: 'expenses' -> 'expense', 'farmers' -> 'farmer'."""
-    out = []
-    for w in re.findall(r"[a-z0-9+#]+", text.lower()):
-        if len(w) > 4 and w.endswith("ies"):
-            w = w[:-3] + "y"
-        elif len(w) > 3 and w.endswith("s") and not w.endswith("ss"):
-            w = w[:-1]
-        out.append(w)
-    return out
+from .embeddings import load_embedder, stem_tokens as _stem_tokens  # noqa: E402,F401
 
 
-class _Embedder:
-    def __init__(self, mode: str = AI_MODE):
-        self.method = "tfidf"
-        self._st = None
-        if mode != "tfidf":
-            try:
-                from sentence_transformers import SentenceTransformer  # optional dependency
-
-                self._st = SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2")
-                self.method = "sentence-transformers/all-MiniLM-L6-v2"
-            except Exception as e:  # not installed / offline
-                if mode == "minilm":
-                    raise
-                log.info("sentence-transformers unavailable (%s); using TF-IDF fallback", e)
-        if self._st is None:
-            from sklearn.feature_extraction.text import TfidfVectorizer
-
-            corpus = list(DOMAINS.values()) + list(TECH_CATEGORIES.values()) + list(SKILLS.values())
-            corpus += [k.lower() for k in list(DOMAINS) + list(TECH_CATEGORIES) + list(SKILLS)]
-            self._tfidf = TfidfVectorizer(tokenizer=_stem_tokens, token_pattern=None, sublinear_tf=True).fit(corpus)
-
-    def encode(self, texts: list[str]) -> np.ndarray:
-        if self._st is not None:
-            return np.asarray(self._st.encode(texts, normalize_embeddings=True))
-        m = self._tfidf.transform([t.lower() for t in texts]).toarray()
-        n = np.linalg.norm(m, axis=1, keepdims=True)
-        return m / np.where(n == 0, 1, n)
+def _Embedder(mode: str = AI_MODE):  # noqa: N802 - kept for backwards compatibility (evals)
+    return load_embedder(mode)
 
 
 @lru_cache(maxsize=1)
-def embedder() -> _Embedder:
-    return _Embedder()
+def embedder():
+    return load_embedder(AI_MODE)
 
 
 @lru_cache(maxsize=1)
@@ -257,7 +223,7 @@ def score_candidate(team, user) -> dict:
     a, b = embedder().encode([_profile_text(user), _team_text(team)])
     sem = max(0.0, float(a @ b))
     # MiniLM cosine for related texts is typically ~0.2-0.7; rescale so it uses the 0-1 range.
-    sem_scaled = min(1.0, sem / 0.6) if embedder().method != "tfidf" else min(1.0, sem / 0.4)
+    sem_scaled = min(1.0, sem / 0.6) if not embedder().method.startswith("tfidf") else min(1.0, sem / 0.4)
 
     interests = {i.strip().lower() for i in user.interests or []}
     team_words = set(re.findall(r"[a-z0-9/+.#-]+", _team_text(team).lower()))

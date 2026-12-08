@@ -1,0 +1,38 @@
+{
+  "results": [
+    {
+      "backend": "tfidf-labels",
+      "method": "tfidf-labels",
+      "load_s": 0.01,
+      "encode_ms_per_100": 2.2,
+      "domain_top1": 0.6285714285714286,
+      "domain_f1": 0.6379136015499652,
+      "tech_top1": 0.6714285714285714,
+      "tech_f1": 0.6860708450426932,
+      "retrieval_ndcg10": 0.12298512404705587,
+      "retrieval_mrr": 0.3155935549093372,
+      "peak_rss_mb": 130.0,
+      "rss_added_mb": 3.0,
+      "disk_mb": 0.0
+    },
+    {
+      "backend": "tfidf-hash",
+      "method": "tfidf-hash",
+      "load_s": 0.01,
+      "encode_ms_per_100": 52.1,
+      "domain_top1": 0.7285714285714285,
+      "domain_f1": 0.7317378635856897,
+      "tech_top1": 0.6785714285714286,
+      "tech_f1": 0.6803096047765224,
+      "retrieval_ndcg10": 0.10712109779150765,
+      "retrieval_mrr": 0.311753052931409,
+      "peak_rss_mb": 173.0,
+      "rss_added_mb": 46.0,
+      "disk_mb": 0.0
+    }
+  ],
+  "skipped": {
+    "model2vec": "httpx2.ProxyError: 403 Forbidden (agent proxy: no rule or network setting allows this host)",
+    "minilm": "httpx2.ProxyError: 403 Forbidden (agent proxy: no rule or network setting allows this host)"
+  }
+}
