@@ -47,6 +47,7 @@ export default function CreateTeam() {
           <div><strong>Domain:</strong> {ai.domains.map(d => `${d.label} (${d.score})`).join(', ')}</div>
           <div><strong>Tech:</strong> {ai.tech_categories.map(d => `${d.label} (${d.score})`).join(', ')}</div>
           <div className="row"><strong>Suggested skills:</strong> <Chips items={ai.suggested_skills} /> <button type="button" className="small" onClick={addSuggested}>Add all</button></div>
+          {ai.confidence === 'low' && <small className="error">Low confidence: add more detail about who it's for and how it works.</small>}
           <small className="muted">{ai.note} Model: {ai.method}</small>
         </div>
       )}

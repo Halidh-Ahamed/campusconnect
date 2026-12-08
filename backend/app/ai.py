@@ -23,29 +23,55 @@ from .config import AI_MODE
 log = logging.getLogger("campusconnect.ai")
 
 DOMAINS = {
-    "Healthcare": "health medical hospital patient doctor disease diagnosis fitness mental health wellness medicine",
-    "Education": "education students learning teaching school college course quiz study tutor exam campus",
-    "Finance / FinTech": "finance money payment bank budget expense split bill settle investment stock trading upi crypto wallet loan",
-    "Agriculture": "agriculture farming farmer crop soil irrigation harvest plant disease weather yield",
-    "Environment / Sustainability": "environment climate sustainability carbon pollution waste recycling energy solar green water",
-    "Social Impact / Accessibility": "social good accessibility disability ngo community volunteer inclusion women safety blind deaf",
-    "Mobility / Smart City": "traffic transport parking smart city road pothole mobility bus route navigation vehicle urban",
-    "E-commerce / Retail": "shopping ecommerce store retail product inventory marketplace delivery customer cart",
-    "Cybersecurity": "security privacy encryption phishing fraud detection authentication vulnerability malware attack",
-    "Productivity / Developer Tools": "productivity developer tool automation workflow code assistant notes task management collaboration",
-    "Entertainment / Media": "game music video movie entertainment social media content creator streaming art",
+    "Healthcare": "health medical hospital clinic patient doctor nurse disease diagnosis symptom medicine pill dose "
+                  "prescription fitness calorie diet mental health stress burnout counselling therapy wellness elderly "
+                  "fall heart blood vaccine ambulance pharmacy",
+    "Education": "education learning teaching teacher lecture classroom course syllabus quiz exam test study tutor "
+                 "assignment grade marks degree certificate scholarship library textbook school homework attendance",
+    "Finance / FinTech": "finance money payment bank budget expense spending split bill settle saving savings invest "
+                         "investment stock fund lending loan credit debt tax insurance upi wallet transaction "
+                         "subscription crowdfunding fintech",
+    "Agriculture": "agriculture farming farm farmer crop soil irrigation harvest seed fertiliser pest plant leaf yield "
+                   "tractor cattle dairy milk livestock fish greenhouse groundwater mandi produce village rural",
+    "Environment / Sustainability": "environment climate sustainability carbon emission pollution air noise waste "
+                                    "recycling recyclable compost plastic energy electricity solar green water leak "
+                                    "flood forest tree wildlife biodiversity sea level reuse second-hand",
+    "Social Impact / Accessibility": "social good accessibility accessible disability disabled wheelchair blind "
+                                     "visually impaired deaf hearing sign language ngo charity donation volunteer "
+                                     "welfare migrant poor homeless shelter slum legal women safety inclusion stammering",
+    "Mobility / Smart City": "traffic transport commute carpool parking smart city road pothole street mobility bus "
+                             "metro train route navigation vehicle car bicycle ev charging accident garbage truck "
+                             "municipality civic urban",
+    "E-commerce / Retail": "shopping shop ecommerce store retail product price inventory stock marketplace buy sell "
+                           "seller customer order delivery grocery review gift sneaker fashion furniture checkout sales",
+    "Cybersecurity": "security secure privacy encryption encrypt password phishing scam fraud fake deepfake attack "
+                     "attacker breach intrusion malware vulnerability hacking network authentication identity log "
+                     "cyber capture-the-flag",
+    "Productivity / Developer Tools": "productivity developer tool code coding programming github commit pull request "
+                                      "test ide extension cli automation workflow notes meeting email calendar "
+                                      "schedule timetable task kanban habit focus remote team",
+    "Entertainment / Media": "entertainment game gaming play music song band concert movie film anime video podcast "
+                             "fest festival social media meme avatar cartoon dance fan ticket streaming story",
 }
 
 TECH_CATEGORIES = {
-    "Machine Learning / AI": "machine learning model prediction classification neural network deep learning ai recommendation train dataset",
-    "NLP / LLM": "natural language text chatbot language model llm summarization translation sentiment speech nlp",
-    "Computer Vision": "image camera video dashcam cctv detection detect recognition vision photo face object scan ocr pothole",
-    "Web App": "website web app dashboard portal frontend backend browser platform",
-    "Mobile App": "mobile app android ios phone flutter react native notification",
-    "IoT / Hardware": "iot sensor arduino raspberry pi hardware device embedded drone robot",
-    "Data / Analytics": "data analytics visualization dashboard insights statistics report sql etl",
-    "Blockchain / Web3": "blockchain web3 smart contract token nft decentralized ethereum ledger",
-    "AR / VR": "augmented reality virtual reality ar vr 3d immersive metaverse unity",
+    "Machine Learning / AI": "machine learning model predict prediction forecast classify classification "
+                             "recommendation recommend risk anomaly detect fraud score estimate",
+    "NLP / LLM": "natural language text chatbot chat language model llm summarise summarize summary translate "
+                 "translation subtitle caption speech voice question answer document essay review sms email simplify",
+    "Computer Vision": "image photo picture camera video cctv dashcam detect recognition recognise face object scan "
+                       "ocr satellite drone x-ray visual pose sketch",
+    "Web App": "website web app portal platform browser marketplace booking finder search compare online page "
+               "form board",
+    "Mobile App": "mobile app phone smartphone android ios notification alert reminder location gps tracker "
+                  "habit offline",
+    "IoT / Hardware": "iot sensor arduino raspberry pi hardware device embedded smart lock band wearable pump "
+                      "switch automatic monitor bin light signal",
+    "Data / Analytics": "data analytics analyse analysis visualise visualization dashboard insights trends "
+                        "statistics report map hotspot sql",
+    "Blockchain / Web3": "blockchain web3 smart contract token nft decentralised decentralized ethereum ledger "
+                         "tamper-proof crypto stablecoin transparent",
+    "AR / VR": "augmented reality virtual reality ar vr 3d immersive metaverse headset try-on virtual",
 }
 
 # Skill -> keywords that suggest it. Also the canonical skill vocabulary for normalisation.
@@ -96,6 +122,9 @@ CATEGORY_SKILLS = {
 }
 
 W_SKILL, W_SEMANTIC, W_INTEREST = 0.5, 0.3, 0.2
+# Profiles listing more than this many skills get their skill-coverage scaled by BREADTH_CAP/n.
+# Found by eval/matching_eval.py: without it, a profile listing 15 skills outranks ~3/4 of candidates.
+BREADTH_CAP = 8
 
 
 def norm_skill(s: str) -> str:
@@ -117,16 +146,18 @@ def _stem_tokens(text: str) -> list[str]:
 
 
 class _Embedder:
-    def __init__(self):
+    def __init__(self, mode: str = AI_MODE):
         self.method = "tfidf"
         self._st = None
-        if AI_MODE != "tfidf":
+        if mode != "tfidf":
             try:
                 from sentence_transformers import SentenceTransformer  # optional dependency
 
                 self._st = SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2")
                 self.method = "sentence-transformers/all-MiniLM-L6-v2"
             except Exception as e:  # not installed / offline
+                if mode == "minilm":
+                    raise
                 log.info("sentence-transformers unavailable (%s); using TF-IDF fallback", e)
         if self._st is None:
             from sklearn.feature_extraction.text import TfidfVectorizer
@@ -179,7 +210,10 @@ def classify_idea(text: str) -> dict:
     hits = [s_labels[i] for i in idx[:4] if skill_sims[i] >= 0.6 * best and skill_sims[i] > 0]
     skills = list(dict.fromkeys(CATEGORY_SKILLS.get(techs[0]["label"], []) + hits))[:5]
     skills.append("UI/UX Design") if "UI/UX Design" not in skills else None  # nearly every team needs one
+    # Low confidence when the text barely matches any label, or the top two are nearly tied.
+    confident = domains[0]["score"] > 0.05 and domains[0]["score"] - domains[1]["score"] > 0.01
     return {
+        "confidence": "ok" if confident else "low",
         "domain": domains[0]["label"],
         "tech_category": techs[0]["label"],
         "domains": domains,
@@ -217,6 +251,8 @@ def score_candidate(team, user) -> dict:
     matched = sorted(need & have)
     missing = sorted(need - have)
     skill_cov = len(matched) / len(need) if need else 0.5
+    breadth = min(1.0, BREADTH_CAP / len(have)) if have else 1.0
+    skill_cov *= breadth
 
     a, b = embedder().encode([_profile_text(user), _team_text(team)])
     sem = max(0.0, float(a @ b))
@@ -237,6 +273,7 @@ def score_candidate(team, user) -> dict:
             "semantic_similarity": round(sem_scaled, 3),
             "interest_overlap": round(interest, 3),
         },
+        "breadth_factor": round(breadth, 3),
         "weights": {"skill_coverage": W_SKILL, "semantic_similarity": W_SEMANTIC, "interest_overlap": W_INTEREST},
         "matched_skills": matched,
         "missing_skills": missing,

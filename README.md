@@ -1,31 +1,161 @@
 # 🤝 CampusConnect
 
-Find hackathon teammates at your own university. Post your idea and the skills you need, get applicants **ranked by fit**, accept them, and only then swap contact handles.
+**Find hackathon teammates at your own university.** Post your idea and the skills you need. Applicants are ranked by a transparent fit score. Accept someone, and only then do you both see each other's contact handle.
 
-Built as a portfolio project: **React + FastAPI + SQLAlchemy (SQLite / PostgreSQL) + scikit-learn + sentence-transformers**. Runs 100% free and locally. No paid APIs.
+Portfolio project by a 2nd-year AI & DS student. React + FastAPI + PostgreSQL/SQLite + scikit-learn + sentence-transformers. Runs 100% free and locally, no paid APIs.
+
+![Demo](docs/demo.gif)
+
+<sub>Full-quality video: [docs/demo.mp4](docs/demo.mp4)</sub>
+
+| Find teams, sorted by your fit | Why you fit (score breakdown) | Owner sees ranked applicants |
+|---|---|---|
+| ![](docs/screenshots/03-find-teams.png) | ![](docs/screenshots/04-team-fit.png) | ![](docs/screenshots/06-ranked-applicants.png) |
+| **"Analyze idea" (zero-shot classifier)** | **Contact revealed after accept** | **Profile** |
+| ![](docs/screenshots/05-analyze-idea.png) | ![](docs/screenshots/07-accepted-contact.png) | ![](docs/screenshots/02-profile.png) |
 
 ## Features
 
-- **University-email sign-up** with a 6-digit verification code (only allowed email domains can join)
-- **Profiles**: skills, interests, bio, optional GitHub username (shows top languages + repos via the free public GitHub API)
+- **University-email sign-up** with a 6-digit code (only allowed email domains can join)
+- **Profiles**: skills, interests, bio, optional GitHub username (top languages and repos via the free public GitHub API)
 - **Hackathons**: list and add upcoming events
-- **Teams**: post an idea with required skills, open slots and an apply-by date; browse, filter, search
-- **Apply / accept / decline / withdraw**. No in-app chat: on accept, members see each other's contact handle
-- **Report & block** basics (blocked users don't see each other's teams or applications)
-- **Multi-university ready**: every tenant table has `university_id`
+- **Teams**: idea, required skills, open slots, apply-by date. Browse, filter, search, sort by fit
+- **Apply / accept / decline / withdraw**. No in-app chat: contact handles are revealed only to accepted members
+- **Report & block**: blocked users don't see each other's teams or applications
+- **Multi-university ready**: every tenant table carries `university_id`
+- **Interaction log**: every view/apply/accept/reject is stored with the score at that time. This is the future training set for a learned recommender
 
-### The AI / data-science part (honest version)
+## Architecture
 
-| Feature | How it works |
+```mermaid
+flowchart LR
+  subgraph Browser
+    UI[React + Vite SPA]
+  end
+  subgraph API[FastAPI]
+    AUTH[auth: register / verify / JWT]
+    TEAMS[teams, applications, hackathons]
+    MOD[reports, blocks]
+    AI[ai.py: zero-shot classifier, fit score, skill gap]
+  end
+  EMB[(MiniLM embeddings<br/>or TF-IDF fallback)]
+  DB[(PostgreSQL / SQLite)]
+  GH[GitHub public API]
+  UI -- JSON + Bearer JWT --> AUTH & TEAMS & MOD
+  TEAMS --> AI --> EMB
+  AUTH & TEAMS & MOD --> DB
+  UI -- languages & repos --> GH
+  TEAMS -- events --> DB
+```
+
+## Database schema
+
+```mermaid
+erDiagram
+  UNIVERSITY ||--o{ USER : has
+  UNIVERSITY ||--o{ HACKATHON : hosts
+  HACKATHON ||--o{ TEAM : has
+  USER ||--o{ TEAM : owns
+  TEAM ||--o{ TEAM_MEMBER : has
+  USER ||--o{ TEAM_MEMBER : is
+  TEAM ||--o{ APPLICATION : receives
+  USER ||--o{ APPLICATION : sends
+  USER ||--o{ BLOCK : blocks
+  USER ||--o{ REPORT : files
+  USER ||--o{ EVENT : generates
+  UNIVERSITY { int id string name string email_domain }
+  USER { int id int university_id string email bool is_verified json skills json interests string github_username string contact_handle }
+  HACKATHON { int id int university_id string name date start_date date end_date }
+  TEAM { int id int university_id int hackathon_id int owner_id json required_skills int slots_open date deadline string domain string tech_category string status }
+  TEAM_MEMBER { int team_id int user_id string role }
+  APPLICATION { int id int team_id int user_id string status string message }
+  BLOCK { int blocker_id int blocked_id }
+  REPORT { int id int reporter_id int target_user_id int target_team_id string reason }
+  EVENT { int id int university_id int user_id int team_id string type json payload }
+```
+
+## How matching works
+
+The fit score is **a transparent weighted formula, not a trained model**. There is no real interaction data yet to train one honestly.
+
+```
+fit = 0.5 × skill_coverage + 0.3 × semantic_similarity + 0.2 × interest_overlap      (shown as 0–100)
+```
+
+| Component | What it measures |
 |---|---|
-| **Idea classifier** ("✨ Analyze idea") | Embeds the description and compares it to short hand-written descriptions of 11 domains and 9 tech categories (embedding zero-shot). Suggests skills from the top category plus the closest skill descriptions. No training data needed. |
-| **Candidate ranking** | A transparent weighted score, **not** a learned model: `0.5 × skill coverage + 0.3 × profile↔idea similarity + 0.2 × interest overlap`. Skill coverage is measured against the team's *skill gap* (what current members don't already have). Every component is shown in the UI ("why?"). |
-| **Skill-gap view** | Which required skills the current team still lacks. |
-| **Interaction log** | Every register / view / apply / accept / reject / withdraw is stored in `events` with the score snapshot, ready to train a real recommender later (`python -m scripts.export_events`). |
+| **skill_coverage** | Share of the team's **missing** skills (required minus what current members already have) that the candidate lists. Skills are normalised through an alias table (`js`→JavaScript, `pytorch`→Deep Learning). If the candidate lists more than 8 skills, this is scaled by `8 / n_skills` (see bias check below). |
+| **semantic_similarity** | Cosine similarity between embeddings of the candidate's bio+skills+interests and the team's name+description+needs (MiniLM, or TF-IDF fallback), rescaled to 0–1. |
+| **interest_overlap** | Whether the candidate's interests appear in the team's text, domain or tech tags. |
 
-Embeddings: `sentence-transformers/all-MiniLM-L6-v2` (free, ~90 MB, runs fine on an M-series Mac CPU). If it isn't installed or can't download, the app automatically falls back to TF-IDF.
+Every component is shown in the UI ("why?"), so owners can disagree with the score instead of trusting a black box.
 
-**Evaluation** (`python -m scripts.eval_classifier`, 20 hand-labelled ideas, a smoke test not a benchmark): TF-IDF fallback gets **65% top-1 / 90% top-3** domain accuracy. Run it with MiniLM installed to compare.
+**Idea classifier ("✨ Analyze idea")**: embedding zero-shot. The idea text is compared to a short written description of each of 11 domains and 9 tech categories, and the closest wins. Suggested skills = typical skills for the predicted tech category + closest skill descriptions. If nothing matches well it says "low confidence" instead of guessing silently.
+
+## Evaluation
+
+Everything is reproducible: `cd backend && python -m eval.run_all` (writes `docs/results/` and refreshes this section).
+
+**Classifier data**: [230 hackathon ideas](backend/eval/ideas.csv) labelled by hand with a domain and a tech category, following [written labelling rules](docs/LABELLING.md). Stratified split (seed 42): **90 dev / 140 test**. Label descriptions were tuned **only on dev**. Before tuning, zero-shot TF-IDF scored 48% (domain) / 47% (tech) top-1 on test; after dev-only tuning, see below. The supervised baselines are trained on the 90 dev ideas, which shows how far 8 examples per class gets you.
+
+**Matching data**: synthetic. 30 teams × 40 candidates × 3 seeds with controlled ground-truth grades (0–3) and noise: alias spellings, skills mentioned only in the bio, random extra skills. Relevant = grade ≥ 2.
+
+<!-- results:start -->
+#### Idea classifier
+
+Held-out test set: **140 ideas** (dev: 90). Generated by `python -m eval.classifier_eval`.
+
+> MiniLM unavailable here (ProxyError); MiniLM rows skipped.
+
+
+##### Domain (11 classes)
+
+| Method | Top-1 | Top-3 | Macro-F1 |
+|---|---|---|---|
+| majority | 9% | 28% | 0.02 |
+| zeroshot-tfidf | 63% | 81% | 0.64 |
+| logreg-tfidf | 19% | 51% | 0.21 |
+
+Most common mistakes (zeroshot-tfidf): E-commerce / Retail → Healthcare (3); Entertainment / Media → Cybersecurity (3); Environment / Sustainability → Mobility / Smart City (3); Agriculture → Healthcare (2); Finance / FinTech → E-commerce / Retail (2)
+
+##### Tech (9 classes)
+
+| Method | Top-1 | Top-3 | Macro-F1 |
+|---|---|---|---|
+| majority | 11% | 42% | 0.02 |
+| zeroshot-tfidf | 67% | 82% | 0.69 |
+| logreg-tfidf | 40% | 76% | 0.39 |
+
+Most common mistakes (zeroshot-tfidf): Web App → Machine Learning / AI (7); Mobile App → Machine Learning / AI (5); NLP / LLM → Machine Learning / AI (4); IoT / Hardware → Machine Learning / AI (3); Machine Learning / AI → AR / VR (3)
+
+#### Matching (synthetic)
+
+30 teams × 40 candidates × 3 seeds. Relevant = grade ≥ 2. Generated by `python -m eval.matching_eval`. Embedding backend: `tfidf`.
+
+| Ranker | NDCG@5 | NDCG@10 | Precision@5 |
+|---|---|---|---|
+| random | 0.242 | 0.295 | 0.29 |
+| skill-overlap count | 0.915 | 0.939 | 0.99 |
+| weighted score (app) | 0.976 | 0.975 | 0.99 |
+| skill-gap coverage only | 0.938 | 0.953 | 0.99 |
+
+##### Bias check: does listing more skills inflate the score?
+
+Mean fit score (0-100) for the same candidate after adding k skills the team does not need:
+
+| Candidate | k=0 | k=3 | k=6 | k=10 |
+|---|---|---|---|---|
+| irrelevant candidate | 1.1 | 1.8 | 2.4 | 2.2 |
+| strong candidate | 90.0 | 90.0 | 80.3 | 67.1 |
+
+A 'skill stuffer' listing 15 of the 19 known skills (no interests) scores higher than **61%** of a typical candidate pool.
+
+<!-- results:end -->
+
+### What the results do and don't show
+- **Synthetic matching is easy by construction.** Grades come from the same kind of signal the ranker uses, so high NDCG shows the scorer recovers fit through noise and aliases. It does **not** show that matched people work well together. Only real accept/decline data (being logged in `events`) can show that.
+- **Bias found and reduced:** without a breadth penalty, a profile that lists 15 of the 19 known skills outranked 76% of candidates. Scaling skill coverage by `8/n_skills` above 8 skills cut that to 61% with no NDCG loss. Trade-off: genuine generalists with many unrelated skills lose a few points. Verified skills (e.g. from GitHub languages) would be a better long-term fix.
+- **230 ideas written by one person** is small and may share that person's phrasing. Treat the numbers as a sanity check, not a benchmark.
 
 ## Run it locally (macOS)
 
@@ -36,7 +166,7 @@ Needs Python 3.11+ and Node 18+ (`brew install python node`).
 cd backend
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
-pip install -r requirements-ai.txt      # optional: better AI (downloads ~90 MB model on first use)
+pip install -r requirements-ai.txt      # optional: MiniLM embeddings (~90 MB download on first use)
 python -m scripts.seed                  # demo data: 7 students, 2 hackathons, 3 teams
 uvicorn app.main:app --reload           # API on http://localhost:8000  (docs: /docs)
 
@@ -46,44 +176,33 @@ npm install
 npm run dev                             # app on http://localhost:5173
 ```
 
-Log in as a demo student, e.g. `asha@demo.edu` / `password123`, or sign up with any `@demo.edu` email. In dev mode the verification code is shown on screen and printed in the API terminal.
+Log in as `asha@demo.edu` / `password123`, or sign up with any `@demo.edu` email (in dev mode the code is shown on screen). To use your real university, set `UNIVERSITY_NAME` and `UNIVERSITY_DOMAIN` before the first start (see `backend/.env.example`).
 
-**Use your real university:** set `UNIVERSITY_NAME` and `UNIVERSITY_DOMAIN` (e.g. `myuni.ac.in`) before the first start. See `backend/.env.example`.
+Tests: `cd backend && pytest -q`
 
-### Tests
+## Deploy for free
 
-```bash
-cd backend && pytest -q
-```
+Neon (Postgres) + Render (API) + Vercel (frontend). Step by step: **[docs/DEPLOY.md](docs/DEPLOY.md)**. `render.yaml` is included.
+
+## Testing with real students
+
+Test script, metrics to record and a ready-to-copy feedback form: **[docs/STUDENT_TESTING.md](docs/STUDENT_TESTING.md)**.
 
 ## Project structure
 
 ```
 backend/
-  app/
-    main.py            FastAPI app, CORS, DB init
-    models.py          SQLAlchemy models (all with university_id)
-    ai.py              classifier, fit score, skill gap
-    routers/           auth, users, hackathons, teams (+applications, AI), moderation
-  scripts/             seed, export_events, eval_classifier
-  tests/               end-to-end API tests
-frontend/
-  src/pages/           Auth, Teams, TeamDetail, CreateTeam, Hackathons, Dashboard, Profile
-  src/components/ui.jsx  chips, score badge + breakdown, skill input, report/block
+  app/            FastAPI app: models, schemas, routers, ai.py (classifier + fit score)
+  eval/           ideas.csv (230 labelled), classifier_eval.py, matching_eval.py, run_all.py
+  scripts/        seed, export_events
+  tests/          end-to-end API tests
+frontend/src/     React pages + components
+docs/             screenshots, demo, results, DEPLOY, STUDENT_TESTING, LABELLING
+render.yaml       Render blueprint
 ```
-
-## Free hosting options
-
-Free tiers change often, so check each provider's current limits before relying on them.
-
-- **Frontend → Vercel or Netlify** (free hobby plans). Root dir `frontend`, build `npm run build`, output `dist`. Set `VITE_API_URL` to your API URL. `vercel.json` handles page refreshes.
-- **Backend → Render (free web service) or Koyeb.** Start command: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`. Free instances usually sleep when idle and have little RAM, so set `AI_MODE=tfidf` there (torch is too big). Set `CORS_ORIGINS` to your frontend URL and a long random `JWT_SECRET`.
-- **Database → Neon or Supabase** free Postgres. Set `DATABASE_URL=postgresql+psycopg://...`. Don't use SQLite on hosts with throwaway disks.
-- **Real verification emails**: the app prints codes (`EMAIL_MODE=dev`). For production, plug a free-tier SMTP/email API into `routers/auth.py` and set `EMAIL_MODE=prod` so the code isn't returned in the response.
 
 ## Roadmap
 
-- Train a learning-to-rank model on the `events` log once there's real data (compare against the weighted baseline)
-- NLP tagging of skills from free-text bios
-- Admin page for reports; email notifications
-- Alembic migrations; more universities (domains table already supports it)
+- Learning-to-rank on the `events` log once there's real data, compared against this weighted baseline
+- Verified skills from GitHub languages; NLP skill extraction from bios
+- Admin view for reports; email notifications; Alembic migrations

@@ -41,6 +41,7 @@ export default function App() {
             <NavLink to="/hackathons">Hackathons</NavLink>
             <NavLink to="/dashboard">My stuff</NavLink>
             <NavLink to="/profile">Profile</NavLink>
+            {import.meta.env.VITE_FEEDBACK_URL && <a href={import.meta.env.VITE_FEEDBACK_URL} target="_blank" rel="noreferrer">Feedback</a>}
             <button className="link" onClick={logout}>Log out</button>
           </nav>
         )}

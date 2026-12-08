@@ -1,0 +1,231 @@
+id,text,domain,tech,split
+1,Fish farm water quality monitoring with pH and oxygen sensors,Agriculture,IoT / Hardware,dev
+2,Drone images to estimate wheat yield per field,Agriculture,Computer Vision,dev
+3,Translate government agriculture schemes into simple local language summaries,Agriculture,NLP / LLM,dev
+4,Voice helpline answering farmers' questions about fertiliser in Kannada,Agriculture,NLP / LLM,dev
+5,Trace organic produce from farm to store on a blockchain,Agriculture,Blockchain / Web3,dev
+6,Rent tractors and harvesters from nearby farmers by the hour,Agriculture,Web App,dev
+7,Dashboard of groundwater levels across villages,Agriculture,Data / Analytics,dev
+8,Crop insurance claims verified with satellite imagery,Agriculture,Computer Vision,dev
+9,Weather and pest alerts sent to farmers' phones,Agriculture,Mobile App,test
+10,Recommend fertiliser dose from soil test report values,Agriculture,Machine Learning / AI,test
+11,Cold storage monitor that alerts when vegetables start to spoil,Agriculture,IoT / Hardware,test
+12,Count cattle and detect lameness from barn camera footage,Agriculture,Computer Vision,test
+13,Soil moisture sensors that switch the irrigation pump automatically,Agriculture,IoT / Hardware,test
+14,Greenhouse controller that adjusts temperature and humidity,Agriculture,IoT / Hardware,test
+15,Predict mandi prices for tomatoes next week so farmers know when to sell,Agriculture,Machine Learning / AI,test
+16,Detect weeds in rows so a robot can spray only them,Agriculture,Computer Vision,test
+17,Analyse rainfall and yield data to suggest which crop to plant,Agriculture,Data / Analytics,test
+18,Track milk collection from dairy farmers with digital receipts,Agriculture,Mobile App,test
+19,Identify crop diseases from photos of leaves taken by farmers,Agriculture,Computer Vision,test
+20,Marketplace connecting farmers directly to hostel mess buyers,Agriculture,Web App,test
+21,Detect counterfeit seeds sold to farmers using packet QR codes,Agriculture,Blockchain / Web3,test
+22,Monitor IoT devices on a home network for suspicious traffic,Cybersecurity,IoT / Hardware,dev
+23,Honeypot that records attackers' behaviour and visualises attacks,Cybersecurity,Data / Analytics,dev
+24,Detect deepfake videos of politicians before elections,Cybersecurity,Computer Vision,dev
+25,Teach students about cyber hygiene through a capture-the-flag game,Cybersecurity,Web App,dev
+26,Detect anomalies in server logs that may indicate a breach,Cybersecurity,Machine Learning / AI,dev
+27,Dashboard of vulnerabilities found across department servers,Cybersecurity,Data / Analytics,dev
+28,Browser extension that warns when you reuse a leaked password,Cybersecurity,Web App,dev
+29,Encrypt files before uploading them to any cloud drive,Cybersecurity,Web App,dev
+30,Network intrusion detection for the college Wi-Fi,Cybersecurity,Machine Learning / AI,test
+31,Two-factor authentication using a cheap hardware key,Cybersecurity,IoT / Hardware,test
+32,Scan Android apps for permissions that leak personal data,Cybersecurity,Mobile App,test
+33,Detect phishing emails before students click on the link,Cybersecurity,Machine Learning / AI,test
+34,Classify SMS messages as scam or genuine,Cybersecurity,NLP / LLM,test
+35,Secure voting system for student council elections,Cybersecurity,Blockchain / Web3,test
+36,Check if a URL is a lookalike of a bank website,Cybersecurity,Machine Learning / AI,test
+37,Decentralised identity so students control who sees their documents,Cybersecurity,Blockchain / Web3,test
+38,Detect skimming devices attached to ATMs using a phone camera,Cybersecurity,Computer Vision,test
+39,Detect fake job offers sent to students on messaging apps,Cybersecurity,NLP / LLM,test
+40,Door lock that opens with face recognition and logs entries,Cybersecurity,Computer Vision,test
+41,Alert parents when children chat with strangers using risky language,Cybersecurity,NLP / LLM,test
+42,Recommend products to customers of a small local clothing store,E-commerce / Retail,Machine Learning / AI,dev
+43,Predict which customers will stop buying from an online store,E-commerce / Retail,Machine Learning / AI,dev
+44,Hyperlocal delivery of groceries by student riders on campus,E-commerce / Retail,Mobile App,dev
+45,Analyse festival season sales trends for local shops,E-commerce / Retail,Data / Analytics,dev
+46,Verify authenticity of sneakers using a blockchain certificate,E-commerce / Retail,Blockchain / Web3,dev
+47,Compare prices of the same product across online stores,E-commerce / Retail,Web App,dev
+48,Campus marketplace to buy and sell used cycles and furniture,E-commerce / Retail,Web App,dev
+49,Chatbot that recommends gifts based on the recipient's hobbies,E-commerce / Retail,NLP / LLM,dev
+50,Detect fake product reviews on shopping sites,E-commerce / Retail,NLP / LLM,test
+51,Summarise hundreds of product reviews into pros and cons,E-commerce / Retail,NLP / LLM,test
+52,AR furniture preview that places a sofa in your room,E-commerce / Retail,AR / VR,test
+53,Chatbot that handles order tracking and return requests,E-commerce / Retail,NLP / LLM,test
+54,Visual search that finds similar dresses from a photo,E-commerce / Retail,Computer Vision,test
+55,Dynamic pricing for canteen items based on demand and time of day,E-commerce / Retail,Machine Learning / AI,test
+56,Online store builder for women self-help groups selling handicrafts,E-commerce / Retail,Web App,test
+57,Smart shelves that detect when products are removed,E-commerce / Retail,IoT / Hardware,test
+58,Virtual try-on for spectacles using the front camera,E-commerce / Retail,AR / VR,test
+59,Sales dashboard for small sellers showing best selling items by week,E-commerce / Retail,Data / Analytics,test
+60,Loyalty points shared across all campus food stalls,E-commerce / Retail,Mobile App,test
+61,Self-checkout counter that recognises fruits by camera,E-commerce / Retail,Computer Vision,test
+62,Inventory tracker for kirana shops that warns when stock is low,E-commerce / Retail,Mobile App,test
+63,Analytics on which lecture topics students replay the most,Education,Data / Analytics,dev
+64,Generate practice quizzes automatically from lecture slides,Education,NLP / LLM,dev
+65,Dashboard for teachers showing assignment submission patterns,Education,Data / Analytics,dev
+66,Scholarship finder that matches students to eligible schemes,Education,Web App,dev
+67,Recommend elective courses based on past grades and interests,Education,Machine Learning / AI,dev
+68,Digital library that lends e-books to students across colleges,Education,Web App,dev
+69,Classroom attendance using face recognition at the door,Education,Computer Vision,dev
+70,Detect plagiarism between student essays submitted in the same class,Education,NLP / LLM,dev
+71,Predict which students are at risk of failing a course from attendance and marks,Education,Machine Learning / AI,dev
+72,Platform where seniors tutor juniors for a small fee per session,Education,Web App,test
+73,Flashcard app with spaced repetition for competitive exam prep,Education,Mobile App,test
+74,Language learning app for tribal languages with audio lessons,Education,Mobile App,test
+75,Help students choose a college branch based on aptitude test results,Education,Machine Learning / AI,test
+76,Virtual chemistry lab for schools that cannot afford equipment,Education,AR / VR,test
+77,Translate lecture recordings into Tamil and Hindi subtitles,Education,NLP / LLM,test
+78,AR app that shows 3D models of molecules when you point at a textbook,Education,AR / VR,test
+79,Lab equipment booking portal for the physics department,Education,Web App,test
+80,Smart classroom that turns off fans and lights when the room is empty,Education,IoT / Hardware,test
+81,Issue tamper-proof digital degree certificates that employers can verify,Education,Blockchain / Web3,test
+82,Kids coding game where you program a robot through levels,Education,AR / VR,test
+83,Handwritten maths answer checker that grades from a scanned sheet,Education,Computer Vision,test
+84,Doubt-solving forum that auto-tags questions by subject,Education,NLP / LLM,test
+85,Recommend anime based on what you rated before,Entertainment / Media,Machine Learning / AI,dev
+86,Multiplayer quiz game for movie and music lovers,Entertainment / Media,Web App,dev
+87,Dashboard comparing popularity of music genres by city,Entertainment / Media,Data / Analytics,dev
+88,NFT tickets for college fest events that can't be counterfeited,Entertainment / Media,Blockchain / Web3,dev
+89,Podcast platform for student-made shows with comments,Entertainment / Media,Web App,dev
+90,Turn photos into cartoon avatars for social profiles,Entertainment / Media,Computer Vision,dev
+91,VR concert experience for people who can't attend live,Entertainment / Media,AR / VR,dev
+92,Social app for finding people to watch movies with on campus,Entertainment / Media,Mobile App,dev
+93,Dance move scoring using pose estimation from the camera,Entertainment / Media,Computer Vision,test
+94,Fan community app for college band concerts with ticketing,Entertainment / Media,Mobile App,test
+95,Generate subtitles for short films made by student clubs,Entertainment / Media,NLP / LLM,test
+96,AR treasure hunt across campus for the cultural fest,Entertainment / Media,AR / VR,test
+97,Predict box office success of movies from trailers and cast,Entertainment / Media,Machine Learning / AI,test
+98,Automatically create highlights from long cricket match videos,Entertainment / Media,Computer Vision,test
+99,Analyse trending memes on social media over time,Entertainment / Media,Data / Analytics,test
+100,Smart lights that sync with the beat of music in a room,Entertainment / Media,IoT / Hardware,test
+101,Generate quiz questions from a TV series' episode summaries,Entertainment / Media,NLP / LLM,test
+102,Interactive story game where choices are generated by a language model,Entertainment / Media,NLP / LLM,test
+103,Generate background music that matches the mood of a video,Entertainment / Media,Machine Learning / AI,test
+104,Mobile game where you defend your hostel from zombies,Entertainment / Media,Mobile App,test
+105,Identify recyclable items from a photo and say which bin they go in,Environment / Sustainability,Computer Vision,dev
+106,Forecast flood risk for low-lying neighbourhoods from rainfall data,Environment / Sustainability,Machine Learning / AI,dev
+107,Food waste tracker for the mess that weighs leftovers every meal,Environment / Sustainability,IoT / Hardware,dev
+108,VR experience showing the effects of rising sea levels on a coastal town,Environment / Sustainability,AR / VR,dev
+109,Analyse satellite images to detect illegal tree cutting,Environment / Sustainability,Computer Vision,dev
+110,Monitor noise pollution near hospitals and schools,Environment / Sustainability,IoT / Hardware,dev
+111,Marketplace for second-hand textbooks and lab coats to reduce waste,Environment / Sustainability,Web App,dev
+112,Detect water leaks in hostel pipelines using flow sensors,Environment / Sustainability,IoT / Hardware,dev
+113,Calculate the carbon footprint of campus events and suggest cuts,Environment / Sustainability,Web App,test
+114,Smart bins that sort plastic paper and metal automatically,Environment / Sustainability,IoT / Hardware,test
+115,Measure tree cover in the city from satellite images,Environment / Sustainability,Computer Vision,test
+116,Energy saving tips personalised from your electricity bill,Environment / Sustainability,Mobile App,test
+117,Map air quality readings from cheap sensors across the city,Environment / Sustainability,IoT / Hardware,test
+118,Predict electricity usage of hostel blocks to cut waste,Environment / Sustainability,Machine Learning / AI,test
+119,App that rewards students for using cycles instead of bikes,Environment / Sustainability,Mobile App,test
+120,Chatbot that answers questions on how to compost at home,Environment / Sustainability,NLP / LLM,test
+121,Visualise plastic waste collected per ward over time,Environment / Sustainability,Data / Analytics,test
+122,Dashboard showing solar panel output across campus buildings,Environment / Sustainability,Data / Analytics,test
+123,Wildlife camera traps that automatically identify animals,Environment / Sustainability,Computer Vision,test
+124,Classify bird species from recorded calls to monitor biodiversity,Environment / Sustainability,Machine Learning / AI,test
+125,Carbon credits for planting trees tracked on a public ledger,Environment / Sustainability,Blockchain / Web3,test
+126,Peer-to-peer lending between students recorded on a smart contract,Finance / FinTech,Blockchain / Web3,dev
+127,Budget planner for students living away from home for the first time,Finance / FinTech,Mobile App,dev
+128,Crowdfunding page for campus startup ideas with milestone releases,Finance / FinTech,Web App,dev
+129,Dashboard analysing spending categories across a family's accounts,Finance / FinTech,Data / Analytics,dev
+130,Scan receipts and auto-fill reimbursement claims for club expenses,Finance / FinTech,Computer Vision,dev
+131,Micro-savings app that rounds up purchases into a gold fund,Finance / FinTech,Mobile App,dev
+132,Detect fraudulent UPI transactions in real time,Finance / FinTech,Machine Learning / AI,dev
+133,Alert users when a subscription renews so they can cancel unused ones,Finance / FinTech,Mobile App,dev
+134,Visualise mutual fund performance against inflation over ten years,Finance / FinTech,Data / Analytics,test
+135,Explain stock market terms to first-time investors through a chatbot,Finance / FinTech,NLP / LLM,test
+136,Tax filing helper that asks simple questions and fills the form,Finance / FinTech,Web App,test
+137,Stablecoin wallet for sending money home from abroad cheaply,Finance / FinTech,Blockchain / Web3,test
+138,Expense tracker that reads SMS bank alerts and categorises spending,Finance / FinTech,NLP / LLM,test
+139,Track club treasury with transparent public ledger of every rupee,Finance / FinTech,Blockchain / Web3,test
+140,Credit score alternative for gig workers using their payment history,Finance / FinTech,Machine Learning / AI,test
+141,Split hostel bills among roommates and settle via UPI,Finance / FinTech,Web App,test
+142,Predict monthly cash flow for small shop owners,Finance / FinTech,Machine Learning / AI,test
+143,Detect fake currency notes using a phone camera,Finance / FinTech,Computer Vision,test
+144,Voice-based banking for people who cannot read,Finance / FinTech,NLP / LLM,test
+145,Predict which bank loans will default for rural cooperatives,Finance / FinTech,Machine Learning / AI,test
+146,Compare loan interest rates across banks for education loans,Finance / FinTech,Web App,test
+147,Estimate diabetes risk from a short lifestyle questionnaire,Healthcare,Machine Learning / AI,dev
+148,Predict which hospital patients are likely to be readmitted within 30 days,Healthcare,Machine Learning / AI,dev
+149,App that reminds patients to take medicines and alerts family if a dose is missed,Healthcare,Mobile App,dev
+150,Track calories by photographing your plate in the mess,Healthcare,Computer Vision,dev
+151,Mood journal that spots signs of student burnout and suggests counselling,Healthcare,NLP / LLM,dev
+152,Analyse hospital bed occupancy data to forecast shortages,Healthcare,Data / Analytics,dev
+153,Fall detection for elderly people living alone using a cheap sensor,Healthcare,IoT / Hardware,dev
+154,Smart pill box that logs when each compartment is opened,Healthcare,IoT / Hardware,dev
+155,Chatbot that explains prescription instructions to elderly patients in their local language,Healthcare,NLP / LLM,dev
+156,Summarise long medical reports into plain language for patients,Healthcare,NLP / LLM,test
+157,Recognise skin conditions like eczema from a phone photo,Healthcare,Computer Vision,test
+158,Store vaccination records on a tamper-proof ledger shared by clinics,Healthcare,Blockchain / Web3,test
+159,VR exposure therapy sessions for people with fear of public speaking,Healthcare,AR / VR,test
+160,Mental health peer support chat moderated by trained volunteers,Healthcare,Web App,test
+161,Detect pneumonia from chest X-ray images to help rural clinics,Healthcare,Computer Vision,test
+162,Dashboard showing dengue case trends by district for health officers,Healthcare,Data / Analytics,test
+163,Voice assistant that lets visually impaired patients read their lab results,Healthcare,NLP / LLM,test
+164,Blood donor finder that matches nearby donors to emergency requests,Healthcare,Mobile App,test
+165,Wearable band that tracks heart rate and warns about irregular rhythms,Healthcare,IoT / Hardware,test
+166,Ambulance tracking so hospitals can prepare before arrival,Healthcare,Mobile App,test
+167,Book doctor appointments and see live queue length at government hospitals,Healthcare,Web App,test
+168,Find which pharmacy nearby has a specific medicine in stock,Healthcare,Web App,test
+169,EV charging station finder with live availability,Mobility / Smart City,Web App,dev
+170,Count vehicles at intersections from CCTV to plan road widening,Mobility / Smart City,Computer Vision,dev
+171,Show free parking spots near the campus gate in real time,Mobility / Smart City,IoT / Hardware,dev
+172,Carpool matching for students commuting from the same area,Mobility / Smart City,Mobile App,dev
+173,Dashboard of accident hotspots from police records,Mobility / Smart City,Data / Analytics,dev
+174,Smart traffic signals that adapt to queue length at junctions,Mobility / Smart City,IoT / Hardware,dev
+175,Track garbage truck locations so residents know when to put out bins,Mobility / Smart City,Mobile App,dev
+176,Forecast demand for shared bicycles at each dock,Mobility / Smart City,Machine Learning / AI,dev
+177,Report waterlogged roads during monsoon with photos and location,Mobility / Smart City,Mobile App,test
+178,Chatbot for citizens to file civic complaints in any language,Mobility / Smart City,NLP / LLM,test
+179,Land records on a blockchain to stop property fraud,Mobility / Smart City,Blockchain / Web3,test
+180,Navigation for metro stations with indoor AR arrows,Mobility / Smart City,AR / VR,test
+181,Detect helmetless riders from traffic camera footage,Mobility / Smart City,Computer Vision,test
+182,Smart parking barrier that reads number plates,Mobility / Smart City,Computer Vision,test
+183,Visualise commute times across the city at different hours,Mobility / Smart City,Data / Analytics,test
+184,Streetlights that dim when nobody is around,Mobility / Smart City,IoT / Hardware,test
+185,Predict traffic congestion before big events like cricket matches,Mobility / Smart City,Machine Learning / AI,test
+186,Detect potholes from dashcam video and report them to the municipality,Mobility / Smart City,Computer Vision,test
+187,Route planner combining bus metro and walking for the cheapest trip,Mobility / Smart City,Web App,test
+188,Book auto rickshaws at fixed fares without haggling,Mobility / Smart City,Mobile App,test
+189,Predict bus arrival times on city routes using past trip data,Mobility / Smart City,Machine Learning / AI,test
+190,CLI tool that sets up a new project with linting and CI in one command,Productivity / Developer Tools,Web App,dev
+191,"Dashboard of a team's GitHub commits, PRs and review times",Productivity / Developer Tools,Data / Analytics,dev
+192,Kanban board for hackathon teams with automatic GitHub sync,Productivity / Developer Tools,Web App,dev
+193,"Search across all your notes, PDFs and slides in one place",Productivity / Developer Tools,NLP / LLM,dev
+194,Virtual office space where remote teammates can drop in,Productivity / Developer Tools,AR / VR,dev
+195,Convert hand-drawn UI sketches into HTML code,Productivity / Developer Tools,Computer Vision,dev
+196,Find a free time slot that works for all group members' timetables,Productivity / Developer Tools,Web App,dev
+197,Habit tracker with streaks and friends' accountability,Productivity / Developer Tools,Mobile App,dev
+198,Auto-generate README files from a code repository,Productivity / Developer Tools,NLP / LLM,test
+199,VS Code extension that explains compiler error messages in simple words,Productivity / Developer Tools,NLP / LLM,test
+200,Focus timer that blocks distracting apps during study sessions,Productivity / Developer Tools,Mobile App,test
+201,Visualise where you spend your screen time each week,Productivity / Developer Tools,Data / Analytics,test
+202,Email assistant that drafts replies to routine messages,Productivity / Developer Tools,NLP / LLM,test
+203,Generate unit tests for Python functions automatically,Productivity / Developer Tools,Machine Learning / AI,test
+204,Turn meeting recordings into action items and assign owners,Productivity / Developer Tools,NLP / LLM,test
+205,Code review bot that flags security bugs in pull requests,Productivity / Developer Tools,Machine Learning / AI,test
+206,Shared clipboard between phone and laptop,Productivity / Developer Tools,Mobile App,test
+207,Predict how long a coding task will take from past tickets,Productivity / Developer Tools,Machine Learning / AI,test
+208,Smart desk that reminds you to stand up and tracks sitting time,Productivity / Developer Tools,IoT / Hardware,test
+209,Convert whiteboard photos into editable digital notes,Productivity / Developer Tools,Computer Vision,test
+210,Simplify legal documents for people who can't afford lawyers,Social Impact / Accessibility,NLP / LLM,dev
+211,Track donations to charities transparently so donors see where money went,Social Impact / Accessibility,Blockchain / Web3,dev
+212,Convert sign language gestures into text for deaf students in class,Social Impact / Accessibility,Computer Vision,dev
+213,Captions for live lectures for hard-of-hearing students,Social Impact / Accessibility,NLP / LLM,dev
+214,Help migrant workers find government welfare schemes they qualify for,Social Impact / Accessibility,NLP / LLM,dev
+215,Report potholes and broken street lights anonymously in slums,Social Impact / Accessibility,Web App,dev
+216,Wheelchair accessible route finder across the campus,Social Impact / Accessibility,Mobile App,dev
+217,Speech therapy game for children with stammering,Social Impact / Accessibility,AR / VR,dev
+218,Read printed text aloud for blind users by pointing the phone at it,Social Impact / Accessibility,Computer Vision,test
+219,Emergency SOS button for elderly people with no smartphone,Social Impact / Accessibility,IoT / Hardware,test
+220,Smart cane that vibrates when an obstacle is ahead,Social Impact / Accessibility,IoT / Hardware,test
+221,Connect NGOs with student volunteers based on available hours,Social Impact / Accessibility,Web App,test
+222,Predict which households are at risk of dropping out of a nutrition programme,Social Impact / Accessibility,Machine Learning / AI,test
+223,Job board for persons with disabilities with accessibility filters,Social Impact / Accessibility,Web App,test
+224,Detect hate speech in regional language social media posts,Social Impact / Accessibility,NLP / LLM,test
+225,Food bank inventory system for NGOs,Social Impact / Accessibility,Web App,test
+226,Map of free drinking water points for homeless people,Social Impact / Accessibility,Data / Analytics,test
+227,Analyse census data to find villages lacking schools and clinics,Social Impact / Accessibility,Data / Analytics,test
+228,Women safety app that shares live location with trusted contacts on a panic tap,Social Impact / Accessibility,Mobile App,test
+229,Screen reader friendly news app for visually impaired users,Social Impact / Accessibility,Mobile App,test
+230,Donate leftover food from weddings to shelters nearby,Social Impact / Accessibility,Web App,test

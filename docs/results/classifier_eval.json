@@ -1,0 +1,207 @@
+{
+  "domain": {
+    "majority": {
+      "top1": 0.09285714285714286,
+      "top3": 0.2785714285714286,
+      "macro_f1": 0.015448603683897803,
+      "confusions": [
+        {
+          "gold": "Agriculture",
+          "pred": "Education",
+          "n": 13
+        },
+        {
+          "gold": "E-commerce / Retail",
+          "pred": "Education",
+          "n": 13
+        },
+        {
+          "gold": "Environment / Sustainability",
+          "pred": "Education",
+          "n": 13
+        },
+        {
+          "gold": "Finance / FinTech",
+          "pred": "Education",
+          "n": 13
+        },
+        {
+          "gold": "Healthcare",
+          "pred": "Education",
+          "n": 13
+        }
+      ]
+    },
+    "zeroshot-tfidf": {
+      "top1": 0.6285714285714286,
+      "top3": 0.8142857142857143,
+      "macro_f1": 0.6379136015499652,
+      "confusions": [
+        {
+          "gold": "E-commerce / Retail",
+          "pred": "Healthcare",
+          "n": 3
+        },
+        {
+          "gold": "Entertainment / Media",
+          "pred": "Cybersecurity",
+          "n": 3
+        },
+        {
+          "gold": "Environment / Sustainability",
+          "pred": "Mobility / Smart City",
+          "n": 3
+        },
+        {
+          "gold": "Agriculture",
+          "pred": "Healthcare",
+          "n": 2
+        },
+        {
+          "gold": "Finance / FinTech",
+          "pred": "E-commerce / Retail",
+          "n": 2
+        }
+      ]
+    },
+    "logreg-tfidf": {
+      "top1": 0.19285714285714287,
+      "top3": 0.5071428571428571,
+      "macro_f1": 0.20619814168049866,
+      "confusions": [
+        {
+          "gold": "Productivity / Developer Tools",
+          "pred": "Healthcare",
+          "n": 6
+        },
+        {
+          "gold": "Cybersecurity",
+          "pred": "Healthcare",
+          "n": 5
+        },
+        {
+          "gold": "Agriculture",
+          "pred": "Healthcare",
+          "n": 3
+        },
+        {
+          "gold": "Agriculture",
+          "pred": "Environment / Sustainability",
+          "n": 3
+        },
+        {
+          "gold": "Cybersecurity",
+          "pred": "Education",
+          "n": 3
+        }
+      ]
+    },
+    "_n_classes": 11
+  },
+  "tech": {
+    "majority": {
+      "top1": 0.11428571428571428,
+      "top3": 0.42142857142857143,
+      "macro_f1": 0.02279202279202279,
+      "confusions": [
+        {
+          "gold": "NLP / LLM",
+          "pred": "Web App",
+          "n": 23
+        },
+        {
+          "gold": "Machine Learning / AI",
+          "pred": "Web App",
+          "n": 20
+        },
+        {
+          "gold": "Computer Vision",
+          "pred": "Web App",
+          "n": 20
+        },
+        {
+          "gold": "Mobile App",
+          "pred": "Web App",
+          "n": 19
+        },
+        {
+          "gold": "IoT / Hardware",
+          "pred": "Web App",
+          "n": 14
+        }
+      ]
+    },
+    "zeroshot-tfidf": {
+      "top1": 0.6714285714285714,
+      "top3": 0.8214285714285714,
+      "macro_f1": 0.6860708450426932,
+      "confusions": [
+        {
+          "gold": "Web App",
+          "pred": "Machine Learning / AI",
+          "n": 7
+        },
+        {
+          "gold": "Mobile App",
+          "pred": "Machine Learning / AI",
+          "n": 5
+        },
+        {
+          "gold": "NLP / LLM",
+          "pred": "Machine Learning / AI",
+          "n": 4
+        },
+        {
+          "gold": "IoT / Hardware",
+          "pred": "Machine Learning / AI",
+          "n": 3
+        },
+        {
+          "gold": "Machine Learning / AI",
+          "pred": "AR / VR",
+          "n": 3
+        }
+      ]
+    },
+    "logreg-tfidf": {
+      "top1": 0.4,
+      "top3": 0.7571428571428571,
+      "macro_f1": 0.39483032637258697,
+      "confusions": [
+        {
+          "gold": "NLP / LLM",
+          "pred": "Web App",
+          "n": 12
+        },
+        {
+          "gold": "Mobile App",
+          "pred": "Web App",
+          "n": 10
+        },
+        {
+          "gold": "IoT / Hardware",
+          "pred": "Web App",
+          "n": 9
+        },
+        {
+          "gold": "Machine Learning / AI",
+          "pred": "Web App",
+          "n": 6
+        },
+        {
+          "gold": "Computer Vision",
+          "pred": "Web App",
+          "n": 5
+        }
+      ]
+    },
+    "_n_classes": 9
+  },
+  "_meta": {
+    "n_dev": 90,
+    "n_test": 140,
+    "notes": [
+      "MiniLM unavailable here (ProxyError); MiniLM rows skipped."
+    ]
+  }
+}
